@@ -15,6 +15,8 @@ public enum Granularity {
 
     private static final DateTimeFormatter DAY_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter MONTH_FORMAT = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.FRENCH);
+    private static final DateTimeFormatter SHORT_DAY_FORMAT = DateTimeFormatter.ofPattern("dd/MM");
+    private static final DateTimeFormatter SHORT_MONTH_FORMAT = DateTimeFormatter.ofPattern("MMM yy", Locale.FRENCH);
 
     private final String label;
 
@@ -51,6 +53,15 @@ public enum Granularity {
             case WEEK -> "S" + periodStart.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)
                     + " " + periodStart.get(IsoFields.WEEK_BASED_YEAR);
             case MONTH -> periodStart.format(MONTH_FORMAT);
+        };
+    }
+
+    /** Shorter label for chart axes: "02/11", "S45", "nov. 26". */
+    public String shortLabel(LocalDate periodStart) {
+        return switch (this) {
+            case DAY -> periodStart.format(SHORT_DAY_FORMAT);
+            case WEEK -> "S" + periodStart.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR);
+            case MONTH -> periodStart.format(SHORT_MONTH_FORMAT);
         };
     }
 }

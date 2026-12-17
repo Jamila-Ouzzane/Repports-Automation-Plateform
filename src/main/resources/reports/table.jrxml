@@ -1,0 +1,164 @@
+<!--
+  Generic table: up to 6 columns. Headers come from parameters H1..H6, cells from fields c1..c6
+  (already formatted). Columns 2-6 are right-aligned (numbers) unless parameter Ln is true (text).
+  Rows with alert = true are shown in red (below target). Long text is shrunk to fit.
+-->
+<jasperReport name="Table" language="java" pageWidth="535" pageHeight="842" columnWidth="535" leftMargin="0" rightMargin="0" topMargin="0" bottomMargin="0">
+	<style name="Base" default="true" fontName="DejaVu Sans" fontSize="8.0" forecolor="#1F2937"/>
+	<style name="Header1" fontName="DejaVu Sans" fontSize="8.0" bold="true" forecolor="#FFFFFF" backcolor="#1F4E8C" mode="Opaque" vTextAlign="Middle" hTextAlign="Left">
+		<box leftPadding="4" rightPadding="4"/>
+	</style>
+	<style name="Cell1" fontName="DejaVu Sans" fontSize="8.0" forecolor="#1F2937" vTextAlign="Middle" hTextAlign="Left">
+		<box leftPadding="4" rightPadding="4">
+			<bottomPen lineWidth="0.5" lineColor="#E3E7EC"/>
+		</box>
+		<conditionalStyle forecolor="#B42318" bold="true">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($F{alert})]]></conditionExpression>
+		</conditionalStyle>
+	</style>
+	<style name="Header2" fontName="DejaVu Sans" fontSize="8.0" bold="true" forecolor="#FFFFFF" backcolor="#1F4E8C" mode="Opaque" vTextAlign="Middle" hTextAlign="Right">
+		<box leftPadding="4" rightPadding="4"/>
+		<conditionalStyle hTextAlign="Left">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($P{L2})]]></conditionExpression>
+		</conditionalStyle>
+	</style>
+	<style name="Cell2" fontName="DejaVu Sans" fontSize="8.0" forecolor="#1F2937" vTextAlign="Middle" hTextAlign="Right">
+		<box leftPadding="4" rightPadding="4">
+			<bottomPen lineWidth="0.5" lineColor="#E3E7EC"/>
+		</box>
+		<conditionalStyle hTextAlign="Left">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($P{L2})]]></conditionExpression>
+		</conditionalStyle>
+		<conditionalStyle forecolor="#B42318" bold="true">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($F{alert})]]></conditionExpression>
+		</conditionalStyle>
+	</style>
+	<style name="Header3" fontName="DejaVu Sans" fontSize="8.0" bold="true" forecolor="#FFFFFF" backcolor="#1F4E8C" mode="Opaque" vTextAlign="Middle" hTextAlign="Right">
+		<box leftPadding="4" rightPadding="4"/>
+		<conditionalStyle hTextAlign="Left">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($P{L3})]]></conditionExpression>
+		</conditionalStyle>
+	</style>
+	<style name="Cell3" fontName="DejaVu Sans" fontSize="8.0" forecolor="#1F2937" vTextAlign="Middle" hTextAlign="Right">
+		<box leftPadding="4" rightPadding="4">
+			<bottomPen lineWidth="0.5" lineColor="#E3E7EC"/>
+		</box>
+		<conditionalStyle hTextAlign="Left">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($P{L3})]]></conditionExpression>
+		</conditionalStyle>
+		<conditionalStyle forecolor="#B42318" bold="true">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($F{alert})]]></conditionExpression>
+		</conditionalStyle>
+	</style>
+	<style name="Header4" fontName="DejaVu Sans" fontSize="8.0" bold="true" forecolor="#FFFFFF" backcolor="#1F4E8C" mode="Opaque" vTextAlign="Middle" hTextAlign="Right">
+		<box leftPadding="4" rightPadding="4"/>
+		<conditionalStyle hTextAlign="Left">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($P{L4})]]></conditionExpression>
+		</conditionalStyle>
+	</style>
+	<style name="Cell4" fontName="DejaVu Sans" fontSize="8.0" forecolor="#1F2937" vTextAlign="Middle" hTextAlign="Right">
+		<box leftPadding="4" rightPadding="4">
+			<bottomPen lineWidth="0.5" lineColor="#E3E7EC"/>
+		</box>
+		<conditionalStyle hTextAlign="Left">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($P{L4})]]></conditionExpression>
+		</conditionalStyle>
+		<conditionalStyle forecolor="#B42318" bold="true">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($F{alert})]]></conditionExpression>
+		</conditionalStyle>
+	</style>
+	<style name="Header5" fontName="DejaVu Sans" fontSize="8.0" bold="true" forecolor="#FFFFFF" backcolor="#1F4E8C" mode="Opaque" vTextAlign="Middle" hTextAlign="Right">
+		<box leftPadding="4" rightPadding="4"/>
+		<conditionalStyle hTextAlign="Left">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($P{L5})]]></conditionExpression>
+		</conditionalStyle>
+	</style>
+	<style name="Cell5" fontName="DejaVu Sans" fontSize="8.0" forecolor="#1F2937" vTextAlign="Middle" hTextAlign="Right">
+		<box leftPadding="4" rightPadding="4">
+			<bottomPen lineWidth="0.5" lineColor="#E3E7EC"/>
+		</box>
+		<conditionalStyle hTextAlign="Left">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($P{L5})]]></conditionExpression>
+		</conditionalStyle>
+		<conditionalStyle forecolor="#B42318" bold="true">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($F{alert})]]></conditionExpression>
+		</conditionalStyle>
+	</style>
+	<style name="Header6" fontName="DejaVu Sans" fontSize="8.0" bold="true" forecolor="#FFFFFF" backcolor="#1F4E8C" mode="Opaque" vTextAlign="Middle" hTextAlign="Right">
+		<box leftPadding="4" rightPadding="4"/>
+		<conditionalStyle hTextAlign="Left">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($P{L6})]]></conditionExpression>
+		</conditionalStyle>
+	</style>
+	<style name="Cell6" fontName="DejaVu Sans" fontSize="8.0" forecolor="#1F2937" vTextAlign="Middle" hTextAlign="Right">
+		<box leftPadding="4" rightPadding="4">
+			<bottomPen lineWidth="0.5" lineColor="#E3E7EC"/>
+		</box>
+		<conditionalStyle hTextAlign="Left">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($P{L6})]]></conditionExpression>
+		</conditionalStyle>
+		<conditionalStyle forecolor="#B42318" bold="true">
+			<conditionExpression><![CDATA[Boolean.TRUE.equals($F{alert})]]></conditionExpression>
+		</conditionalStyle>
+	</style>
+	<parameter name="H1" class="java.lang.String"/>
+	<parameter name="H2" class="java.lang.String"/>
+	<parameter name="H3" class="java.lang.String"/>
+	<parameter name="H4" class="java.lang.String"/>
+	<parameter name="H5" class="java.lang.String"/>
+	<parameter name="H6" class="java.lang.String"/>
+	<parameter name="L2" class="java.lang.Boolean"/>
+	<parameter name="L3" class="java.lang.Boolean"/>
+	<parameter name="L4" class="java.lang.Boolean"/>
+	<parameter name="L5" class="java.lang.Boolean"/>
+	<parameter name="L6" class="java.lang.Boolean"/>
+	<field name="c1" class="java.lang.String"/>
+	<field name="c2" class="java.lang.String"/>
+	<field name="c3" class="java.lang.String"/>
+	<field name="c4" class="java.lang.String"/>
+	<field name="c5" class="java.lang.String"/>
+	<field name="c6" class="java.lang.String"/>
+	<field name="alert" class="java.lang.Boolean"/>
+	<columnHeader height="18">
+		<element kind="textField" x="0" y="0" width="145" height="18" style="Header1" blankWhenNull="true" textAdjust="ScaleFont">
+			<expression><![CDATA[$P{H1}]]></expression>
+		</element>
+		<element kind="textField" x="145" y="0" width="78" height="18" style="Header2" blankWhenNull="true" textAdjust="ScaleFont">
+			<expression><![CDATA[$P{H2}]]></expression>
+		</element>
+		<element kind="textField" x="223" y="0" width="78" height="18" style="Header3" blankWhenNull="true" textAdjust="ScaleFont">
+			<expression><![CDATA[$P{H3}]]></expression>
+		</element>
+		<element kind="textField" x="301" y="0" width="78" height="18" style="Header4" blankWhenNull="true" textAdjust="ScaleFont">
+			<expression><![CDATA[$P{H4}]]></expression>
+		</element>
+		<element kind="textField" x="379" y="0" width="78" height="18" style="Header5" blankWhenNull="true" textAdjust="ScaleFont">
+			<expression><![CDATA[$P{H5}]]></expression>
+		</element>
+		<element kind="textField" x="457" y="0" width="78" height="18" style="Header6" blankWhenNull="true" textAdjust="ScaleFont">
+			<expression><![CDATA[$P{H6}]]></expression>
+		</element>
+	</columnHeader>
+	<detail>
+		<band height="16">
+			<element kind="textField" x="0" y="0" width="145" height="16" style="Cell1" blankWhenNull="true" textAdjust="ScaleFont">
+				<expression><![CDATA[$F{c1}]]></expression>
+			</element>
+			<element kind="textField" x="145" y="0" width="78" height="16" style="Cell2" blankWhenNull="true" textAdjust="ScaleFont">
+				<expression><![CDATA[$F{c2}]]></expression>
+			</element>
+			<element kind="textField" x="223" y="0" width="78" height="16" style="Cell3" blankWhenNull="true" textAdjust="ScaleFont">
+				<expression><![CDATA[$F{c3}]]></expression>
+			</element>
+			<element kind="textField" x="301" y="0" width="78" height="16" style="Cell4" blankWhenNull="true" textAdjust="ScaleFont">
+				<expression><![CDATA[$F{c4}]]></expression>
+			</element>
+			<element kind="textField" x="379" y="0" width="78" height="16" style="Cell5" blankWhenNull="true" textAdjust="ScaleFont">
+				<expression><![CDATA[$F{c5}]]></expression>
+			</element>
+			<element kind="textField" x="457" y="0" width="78" height="16" style="Cell6" blankWhenNull="true" textAdjust="ScaleFont">
+				<expression><![CDATA[$F{c6}]]></expression>
+			</element>
+		</band>
+	</detail>
+</jasperReport>

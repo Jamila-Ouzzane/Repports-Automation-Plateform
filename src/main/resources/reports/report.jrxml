@@ -1,0 +1,94 @@
+<!--
+  Main report template (A4 portrait). One detail band per section of the report:
+  section title, optional note, optional chart (image), optional table (subreport table.jrxml).
+  The KPI tiles under the title come from the subreport tiles.jrxml.
+-->
+<jasperReport name="Report" language="java" pageWidth="595" pageHeight="842" columnWidth="535" leftMargin="30" rightMargin="30" topMargin="30" bottomMargin="25">
+	<property name="net.sf.jasperreports.export.pdf.metadata.creator" value="Plateforme de reporting"/>
+	<style name="Base" default="true" fontName="DejaVu Sans" fontSize="9.0" forecolor="#1F2937"/>
+	<parameter name="ReportTitle" class="java.lang.String"/>
+	<parameter name="PeriodLabel" class="java.lang.String"/>
+	<parameter name="GeneratedLabel" class="java.lang.String"/>
+	<parameter name="Tiles" class="net.sf.jasperreports.engine.JRDataSource"/>
+	<parameter name="TilesReport" class="net.sf.jasperreports.engine.JasperReport"/>
+	<parameter name="TableReport" class="net.sf.jasperreports.engine.JasperReport"/>
+	<field name="title" class="java.lang.String"/>
+	<field name="note" class="java.lang.String"/>
+	<field name="chart" class="java.awt.Image"/>
+	<field name="rows" class="java.util.Collection"/>
+	<field name="h1" class="java.lang.String"/>
+	<field name="h2" class="java.lang.String"/>
+	<field name="h3" class="java.lang.String"/>
+	<field name="h4" class="java.lang.String"/>
+	<field name="h5" class="java.lang.String"/>
+	<field name="h6" class="java.lang.String"/>
+	<field name="l2" class="java.lang.Boolean"/>
+	<field name="l3" class="java.lang.Boolean"/>
+	<field name="l4" class="java.lang.Boolean"/>
+	<field name="l5" class="java.lang.Boolean"/>
+	<field name="l6" class="java.lang.Boolean"/>
+	<title height="158">
+		<element kind="rectangle" x="0" y="0" width="535" height="44" backcolor="#1F4E8C" mode="Opaque">
+			<pen lineWidth="0.0"/>
+		</element>
+		<element kind="textField" x="14" y="8" width="507" height="28" forecolor="#FFFFFF" fontSize="18.0" bold="true" vTextAlign="Middle">
+			<expression><![CDATA[$P{ReportTitle}]]></expression>
+		</element>
+		<element kind="textField" x="0" y="52" width="535" height="18" fontSize="11.0" bold="true">
+			<expression><![CDATA[$P{PeriodLabel}]]></expression>
+		</element>
+		<element kind="textField" x="0" y="70" width="535" height="14" forecolor="#6B7280" fontSize="8.0">
+			<expression><![CDATA[$P{GeneratedLabel}]]></expression>
+		</element>
+		<element kind="subreport" x="0" y="92" width="535" height="60">
+			<dataSourceExpression><![CDATA[$P{Tiles}]]></dataSourceExpression>
+			<expression><![CDATA[$P{TilesReport}]]></expression>
+		</element>
+	</title>
+	<detail>
+		<band height="292">
+			<element kind="textField" x="0" y="12" width="535" height="22" forecolor="#1F4E8C" fontSize="13.0" bold="true" vTextAlign="Middle">
+				<expression><![CDATA[$F{title}]]></expression>
+				<box>
+					<bottomPen lineWidth="1.0" lineColor="#1F4E8C"/>
+				</box>
+			</element>
+			<element kind="textField" positionType="Float" x="0" y="38" width="535" height="14" removeLineWhenBlank="true" textAdjust="StretchHeight" italic="true" fontSize="8.5">
+				<printWhenExpression><![CDATA[$F{note} != null]]></printWhenExpression>
+				<expression><![CDATA[$F{note}]]></expression>
+			</element>
+			<element kind="image" positionType="Float" x="0" y="56" width="535" height="200" removeLineWhenBlank="true" scaleImage="RetainShape" hImageAlign="Center">
+				<printWhenExpression><![CDATA[$F{chart} != null]]></printWhenExpression>
+				<expression><![CDATA[$F{chart}]]></expression>
+			</element>
+			<element kind="subreport" positionType="Float" x="0" y="262" width="535" height="24" removeLineWhenBlank="true">
+				<printWhenExpression><![CDATA[$F{rows} != null]]></printWhenExpression>
+				<dataSourceExpression><![CDATA[new net.sf.jasperreports.engine.data.JRMapCollectionDataSource($F{rows})]]></dataSourceExpression>
+				<expression><![CDATA[$P{TableReport}]]></expression>
+				<parameter name="H1"><expression><![CDATA[$F{h1}]]></expression></parameter>
+				<parameter name="H2"><expression><![CDATA[$F{h2}]]></expression></parameter>
+				<parameter name="H3"><expression><![CDATA[$F{h3}]]></expression></parameter>
+				<parameter name="H4"><expression><![CDATA[$F{h4}]]></expression></parameter>
+				<parameter name="H5"><expression><![CDATA[$F{h5}]]></expression></parameter>
+				<parameter name="H6"><expression><![CDATA[$F{h6}]]></expression></parameter>
+				<parameter name="L2"><expression><![CDATA[$F{l2}]]></expression></parameter>
+				<parameter name="L3"><expression><![CDATA[$F{l3}]]></expression></parameter>
+				<parameter name="L4"><expression><![CDATA[$F{l4}]]></expression></parameter>
+				<parameter name="L5"><expression><![CDATA[$F{l5}]]></expression></parameter>
+				<parameter name="L6"><expression><![CDATA[$F{l6}]]></expression></parameter>
+			</element>
+		</band>
+	</detail>
+	<pageFooter height="22">
+		<element kind="line" x="0" y="4" width="535" height="1" forecolor="#D1D5DB"/>
+		<element kind="textField" x="0" y="8" width="400" height="12" forecolor="#6B7280" fontSize="7.5">
+			<expression><![CDATA[$P{ReportTitle} + " · " + $P{PeriodLabel}]]></expression>
+		</element>
+		<element kind="textField" x="400" y="8" width="105" height="12" forecolor="#6B7280" fontSize="7.5" hTextAlign="Right">
+			<expression><![CDATA["Page " + $V{PAGE_NUMBER} + " / "]]></expression>
+		</element>
+		<element kind="textField" x="505" y="8" width="30" height="12" forecolor="#6B7280" fontSize="7.5" evaluationTime="Report">
+			<expression><![CDATA[$V{PAGE_NUMBER}]]></expression>
+		</element>
+	</pageFooter>
+</jasperReport>

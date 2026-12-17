@@ -63,6 +63,23 @@ The validation rules are listed in [docs/data-schema.md](docs/data-schema.md).
 The home page shows the indicators of the last 7 days that have data, and the lines below
 target. Formulas, breakdowns and targets are described in [docs/kpi.md](docs/kpi.md).
 
+## Reports
+
+Managers and administrators generate reports at `/reports/new` (menu **Rapports**): choose the
+type, the period and the format, and the file downloads. Each user only sees the report types
+they are allowed (set by an administrator).
+
+| Type | Content |
+|---|---|
+| Rapport de production | production, objective, achievement, gap, availability; by line (chart), by period (chart), by shift, by project |
+| Rapport qualité | quality rate, defects, PPM; defect Pareto (chart), quality by line and by period (charts with the target), by shift |
+
+- **PDF**: JasperReports templates in `src/main/resources/reports/` (`report.jrxml` main layout,
+  `tiles.jrxml` indicators, `table.jrxml` generic table), charts drawn with JFreeChart.
+- **Excel**: a *Synthèse* sheet and one sheet per table, with real numbers and number formats.
+
+Both formats are built from the same `ReportContent`, so they always show the same figures.
+
 ## Configuration
 
 | Setting | Meaning |
@@ -90,10 +107,12 @@ src/main/java/com/automation/reporting/
 │                ImportService, ImportBatch (import history)
 ├── kpi/         KpiCalculator (formulas), Figures, KpiReport, Granularity,
 │                KpiThresholds (targets), KpiService
-├── report/      ReportType
+├── report/      ReportType, ReportFormat, ReportContent (format-independent content),
+│                ReportContentBuilder (what each report contains), ChartRenderer,
+│                PdfReportRenderer (JasperReports), ExcelReportRenderer (POI), ReportService
 ├── user/        AppUser, Role, UserService, DatabaseUserDetailsService,
 │                InitialUsersLoader (first admin + demo users)
-└── web/         HomeController, LoginController, AccountController, ImportController,
+└── web/         HomeController, LoginController, AccountController, ImportController, ReportController,
                  Formats (number formatting), admin/UserAdminController
 ```
 
@@ -103,7 +122,7 @@ src/main/java/com/automation/reporting/
 - [x] Phase 1: users, roles and permissions in the database
 - [x] Phase 2: Excel import and validation (`ExcelDataSource`)
 - [x] Phase 3: KPI calculation (`KpiService`)
-- [ ] Phase 4: PDF and Excel reports (JasperReports, POI)
+- [x] Phase 4: PDF and Excel reports (JasperReports, POI)
 - [ ] Phase 5: dashboard (Chart.js)
 - [ ] Phase 6: report history
 - [ ] Phase 7: scheduling and email

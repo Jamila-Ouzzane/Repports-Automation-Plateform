@@ -1,0 +1,70 @@
+package com.automation.reporting.report;
+
+import com.automation.reporting.kpi.KpiReport;
+import com.automation.reporting.kpi.KpiService;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import org.springframework.stereotype.Service;
+
+/** Generates a report file (PDF or Excel) for a type and a period. */
+@Service
+public class ReportService {
+
+    /** Longest period accepted for one report. */
+    public static final int MAX_DAYS = 366;
+
+    private final KpiService kpiService;
+    private final ReportContentBuilder contentBuilder;
+    private final PdfReportRenderer pdfRenderer;
+    private final ExcelReportRenderer excelRenderer;
+
+    public ReportService(KpiService kpiService, ReportContentBuilder contentBuilder,
+                         PdfReportRenderer pdfRenderer, ExcelReportRenderer excelRenderer) {
+        this.kpiService = kpiService;
+        this.contentBuilder = contentBuilder;
+        this.pdfRenderer = pdfRenderer;
+        this.excelRenderer = excelRenderer;
+    }
+
+    /** A generated file, ready to download. */
+    public record GeneratedReport(String filename, ReportFormat format, byte[] bytes, ReportContent content) {
+    }
+
+    /** Thrown when the request cannot give a useful report (wrong dates, no data). */
+    public static class ReportRequestException extends RuntimeException {
+        public ReportRequestException(String message) {
+            super(message);
+        }
+    }
+
+    public GeneratedReport generate(ReportType type, LocalDate from, LocalDate to, ReportFormat format,
+                                    String generatedBy) {
+        if (from == null || to == null) {
+            throw new ReportRequestException("Indiquez la date de début et la date de fin.");
+        }
+        if (to.isBefore(from)) {
+            throw new ReportRequestException("La date de fin est avant la date de début.");
+        }
+        if (ChronoUnit.DAYS.between(from, to) + 1 > MAX_DAYS) {
+            throw new ReportRequestException("La période ne peut pas dépasser " + MAX_DAYS + " jours.");
+        }
+        KpiReport kpi = kpiService.compute(from, to);
+        if (!kpi.hasData()) {
+            throw new ReportRequestException("Aucune donnée de production pour cette période.");
+        }
+
+        ReportContent content = contentBuilder.build(type, kpi, generatedBy, LocalDateTime.now());
+        byte[] bytes = switch (format) {
+            case PDF -> pdfRenderer.render(content);
+            case EXCEL -> excelRenderer.render(content);
+        };
+        return new GeneratedReport(filename(type, from, to, format), format, bytes, content);
+    }
+
+    /** E.g. rapport-production_2026-11-01_2026-11-30.pdf, or rapport-qualite_2026-11-30.xlsx for one day. */
+    static String filename(ReportType type, LocalDate from, LocalDate to, ReportFormat format) {
+        String period = from.equals(to) ? from.toString() : from + "_" + to;
+        return "rapport-" + type.name().toLowerCase() + "_" + period + "." + format.extension();
+    }
+}

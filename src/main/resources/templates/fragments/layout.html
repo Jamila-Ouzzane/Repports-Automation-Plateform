@@ -18,6 +18,9 @@
             <li class="nav-item" sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
                 <a class="nav-link" th:href="@{/imports}">Imports</a>
             </li>
+            <li class="nav-item" sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
+                <a class="nav-link" th:href="@{/reports/new}">Rapports</a>
+            </li>
             <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                 <a class="nav-link" th:href="@{/admin/users}">Utilisateurs</a>
             </li>
