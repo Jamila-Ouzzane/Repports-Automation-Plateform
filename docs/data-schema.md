@@ -77,9 +77,11 @@ because they are imported separately.
 Defined in `SyntheticDataFactory`:
 
 - 8 lines on 4 projects, 3 shifts of 480 min, no production on Sunday.
-- Efficiency about 96% of target (±3%), night shift about 3 points lower.
-- About 3% of shifts have a breakdown of 60–180 min; otherwise 0–30 min of downtime.
-- Defect rate about 1.2%; about 2% of shifts have a quality incident at 4–6%.
+- Most lines run close to target (±3%); night shift about 3 points lower.
+- Two weaker lines so reports have something to show: **L03** on output (about 91% of target),
+  **L05** on quality (about 1.9% defects).
+- Downtime reduces output: 0–30 min per shift, and about 3% of shifts have a breakdown of 60–180 min.
+- Defect rate about 1.0–1.3% on the other lines; about 2% of shifts have a quality incident at 4–6%.
 - The same seed always gives the same values for a given day.
 
 ## Invalid sample files (`sample-data/invalid/`)

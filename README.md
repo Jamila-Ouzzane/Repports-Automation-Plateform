@@ -58,6 +58,11 @@ Managers and administrators import files at `/imports` (menu **Imports**):
 
 The validation rules are listed in [docs/data-schema.md](docs/data-schema.md).
 
+## Indicators
+
+The home page shows the indicators of the last 7 days that have data, and the lines below
+target. Formulas, breakdowns and targets are described in [docs/kpi.md](docs/kpi.md).
+
 ## Configuration
 
 | Setting | Meaning |
@@ -65,6 +70,7 @@ The validation rules are listed in [docs/data-schema.md](docs/data-schema.md).
 | `app.datasource.mode` | `excel` (imported files, default), `mock` (simulated data, no import needed), `erp` (phase 8) |
 | `app.datasource.mock.seed` | Seed of the simulated data |
 | `app.import.*` | Field → Excel column name mapping |
+| `app.kpi.achievement-target`, `app.kpi.quality-target` | Targets used to flag lines (0.95, 0.985) |
 
 Production: `SPRING_PROFILES_ACTIVE=prod`, with `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SMTP_HOST`,
 `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `APP_ADMIN_PASSWORD` as environment variables (see `application-prod.yml`).
@@ -82,11 +88,13 @@ src/main/java/com/automation/reporting/
 ├── importer/    ImportMappingProperties (column mapping), ExcelTable (reading + cell checks),
 │                ProductionFileParser, DefectFileParser (validation rules),
 │                ImportService, ImportBatch (import history)
+├── kpi/         KpiCalculator (formulas), Figures, KpiReport, Granularity,
+│                KpiThresholds (targets), KpiService
 ├── report/      ReportType
 ├── user/        AppUser, Role, UserService, DatabaseUserDetailsService,
 │                InitialUsersLoader (first admin + demo users)
 └── web/         HomeController, LoginController, AccountController, ImportController,
-                 admin/UserAdminController
+                 Formats (number formatting), admin/UserAdminController
 ```
 
 ## Roadmap
@@ -94,7 +102,7 @@ src/main/java/com/automation/reporting/
 - [x] Phase 0: project setup, data schema, simulated data, column mapping
 - [x] Phase 1: users, roles and permissions in the database
 - [x] Phase 2: Excel import and validation (`ExcelDataSource`)
-- [ ] Phase 3: KPI calculation (`KpiService`)
+- [x] Phase 3: KPI calculation (`KpiService`)
 - [ ] Phase 4: PDF and Excel reports (JasperReports, POI)
 - [ ] Phase 5: dashboard (Chart.js)
 - [ ] Phase 6: report history

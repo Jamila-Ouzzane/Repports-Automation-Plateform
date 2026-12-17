@@ -7,7 +7,7 @@
 <main class="container py-4">
     <div th:replace="~{fragments/layout :: alerts}"></div>
 
-    <div th:unless="${hasData}" class="card card-body text-center py-5">
+    <div th:if="${kpi == null}" class="card card-body text-center py-5">
         <h1 class="h5">Aucune donnée de production</h1>
         <p class="text-muted mb-3">Importez un fichier Excel de production pour voir les indicateurs.</p>
         <div sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
@@ -15,42 +15,82 @@
         </div>
     </div>
 
-    <th:block th:if="${hasData}">
-    <h1 class="h4">Aperçu des 7 derniers jours de données</h1>
-    <p class="text-muted">
-        Du <span th:text="${#temporals.format(from, 'dd/MM/yyyy')}"></span>
-        au <span th:text="${#temporals.format(to, 'dd/MM/yyyy')}"></span> ·
-        source de données : <span class="badge text-bg-secondary" th:text="${mode}">mock</span> ·
-        <span th:text="${recordCount}">0</span> enregistrements
-    </p>
+    <th:block th:if="${kpi != null}" th:with="t=${kpi.total()}, goal=${kpi.thresholds()}">
+        <h1 class="h4">Aperçu des 7 derniers jours de données</h1>
+        <p class="text-muted">
+            Du <span th:text="${#temporals.format(kpi.from(), 'dd/MM/yyyy')}"></span>
+            au <span th:text="${#temporals.format(kpi.to(), 'dd/MM/yyyy')}"></span> ·
+            source de données : <span class="badge text-bg-secondary" th:text="${mode}">excel</span> ·
+            <span th:text="${t.shifts()}">0</span> équipes-lignes
+        </p>
 
-    <div class="row g-3">
-        <div class="col-md-3">
-            <div class="card"><div class="card-body">
-                <div class="text-muted small">Production</div>
-                <div class="fs-4 fw-semibold" th:text="${#numbers.formatInteger(produced, 1, 'WHITESPACE')}">0</div>
-            </div></div>
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-lg">
+                <div class="card h-100"><div class="card-body">
+                    <div class="text-muted small">Production</div>
+                    <div class="fs-4 fw-semibold" th:text="${@fmt.num(t.produced())}">0</div>
+                    <div class="small text-muted" th:text="'Objectif ' + ${@fmt.num(t.target())}">Objectif</div>
+                </div></div>
+            </div>
+            <div class="col-6 col-lg">
+                <div class="card h-100"><div class="card-body">
+                    <div class="text-muted small">Réalisation / objectif</div>
+                    <div class="fs-4 fw-semibold" th:classappend="${goal.achievementOk(t)} ? '' : 'text-danger'"
+                         th:text="${@fmt.pct(t.achievementRate(), 1)}">0 %</div>
+                    <div class="small text-muted" th:text="'Cible ' + ${@fmt.pct(goal.achievementTarget(), 1)}">Cible</div>
+                </div></div>
+            </div>
+            <div class="col-6 col-lg">
+                <div class="card h-100"><div class="card-body">
+                    <div class="text-muted small">Taux de qualité</div>
+                    <div class="fs-4 fw-semibold" th:classappend="${goal.qualityOk(t)} ? '' : 'text-danger'"
+                         th:text="${@fmt.pct(t.qualityRate(), 2)}">0 %</div>
+                    <div class="small text-muted" th:text="'Cible ' + ${@fmt.pct(goal.qualityTarget(), 1)}">Cible</div>
+                </div></div>
+            </div>
+            <div class="col-6 col-lg">
+                <div class="card h-100"><div class="card-body">
+                    <div class="text-muted small">Défauts</div>
+                    <div class="fs-4 fw-semibold" th:text="${@fmt.num(t.defects())}">0</div>
+                    <div class="small text-muted" th:text="${@fmt.num(t.ppm())} + ' PPM'">PPM</div>
+                </div></div>
+            </div>
+            <div class="col-6 col-lg">
+                <div class="card h-100"><div class="card-body">
+                    <div class="text-muted small">Disponibilité</div>
+                    <div class="fs-4 fw-semibold" th:text="${@fmt.pct(t.availabilityRate(), 1)}">0 %</div>
+                    <div class="small text-muted" th:text="${@fmt.num(t.downtimeMin())} + ' min d’arrêt'">arrêts</div>
+                </div></div>
+            </div>
         </div>
-        <div class="col-md-3">
-            <div class="card"><div class="card-body">
-                <div class="text-muted small">Objectif</div>
-                <div class="fs-4 fw-semibold" th:text="${#numbers.formatInteger(target, 1, 'WHITESPACE')}">0</div>
-            </div></div>
+
+        <div th:if="${kpi.defectFilesDisagree()}" class="alert alert-warning">
+            Les deux fichiers ne concordent pas sur cette période :
+            <span th:text="${t.defects()}"></span> défauts dans le fichier de production,
+            <span th:text="${kpi.defectDetailTotal()}"></span> dans le fichier des défauts.
         </div>
-        <div class="col-md-3">
-            <div class="card"><div class="card-body">
-                <div class="text-muted small">Réalisation / objectif</div>
-                <div class="fs-4 fw-semibold" th:text="${#numbers.formatDecimal(achievement, 1, 1, 'COMMA')} + ' %'">0 %</div>
-            </div></div>
+
+        <div class="card">
+            <div class="card-header">Lignes à surveiller</div>
+            <div th:if="${kpi.linesNeedingAttention().isEmpty()}" class="card-body text-muted">
+                Toutes les lignes atteignent leurs cibles.
+            </div>
+            <table th:unless="${kpi.linesNeedingAttention().isEmpty()}" class="table table-sm mb-0 align-middle">
+                <thead class="table-light">
+                <tr><th>Ligne</th><th class="text-end">Réalisation</th><th class="text-end">Qualité</th><th class="text-end">Écart</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="g : ${kpi.linesNeedingAttention()}" th:with="f=${g.figures()}">
+                    <td class="fw-semibold" th:text="${g.label()}">L01</td>
+                    <td class="text-end" th:classappend="${goal.achievementOk(f)} ? '' : 'text-danger'"
+                        th:text="${@fmt.pct(f.achievementRate(), 1)}">0 %</td>
+                    <td class="text-end" th:classappend="${goal.qualityOk(f)} ? '' : 'text-danger'"
+                        th:text="${@fmt.pct(f.qualityRate(), 2)}">0 %</td>
+                    <td class="text-end" th:text="${@fmt.signed(f.gap())}">0</td>
+                </tr>
+                </tbody>
+            </table>
         </div>
-        <div class="col-md-3">
-            <div class="card"><div class="card-body">
-                <div class="text-muted small">Taux de qualité</div>
-                <div class="fs-4 fw-semibold" th:text="${#numbers.formatDecimal(qualityRate, 1, 2, 'COMMA')} + ' %'">0 %</div>
-                <div class="text-muted small" th:text="${defects} + ' défauts'">0 défauts</div>
-            </div></div>
-        </div>
-    </div>
     </th:block>
 </main>
 </body>

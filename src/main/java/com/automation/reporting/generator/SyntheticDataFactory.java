@@ -16,9 +16,12 @@ import java.util.Random;
  * chosen so that the dashboard and reports have something to show:
  * <ul>
  *   <li>8 lines, 3 shifts a day, no production on Sundays;</li>
- *   <li>efficiency around 96% of target, night shift about 3 points lower;</li>
- *   <li>about 3% of shifts have a major breakdown (60–180 min of downtime);</li>
- *   <li>defect rate around 1.2%, with about 2% of shifts having a quality incident (4–6%).</li>
+ *   <li>most lines run close to target; L03 is weaker on output and L05 on quality;</li>
+ *   <li>night shift about 3 points less efficient;</li>
+ *   <li>downtime reduces output: 0–30 min per shift, and about 3% of shifts have a
+ *       major breakdown (60–180 min);</li>
+ *   <li>defect rate around 1.0–1.3% (1.9% on L05), with about 2% of shifts having a
+ *       quality incident (4–6%).</li>
  * </ul>
  * Each day uses its own random generator derived from the seed, so a given day
  * always gets the same values, whatever date range is requested.
@@ -28,7 +31,13 @@ public class SyntheticDataFactory {
     public record SimulatedData(List<ProductionRecord> production, List<DefectRecord> defects) {
     }
 
-    private record LineSetup(String line, String project, List<String> references, int baseTarget) {
+    /**
+     * @param performance usual output compared with target (1.03 = slightly above target when nothing stops, which
+     *                    makes up for the usual small stops)
+     * @param defectRate  usual share of defective parts
+     */
+    private record LineSetup(String line, String project, List<String> references, int baseTarget,
+                             double performance, double defectRate) {
     }
 
     private record DefectType(String name, String station, int weight) {
@@ -37,14 +46,16 @@ public class SyntheticDataFactory {
     static final int SHIFT_MINUTES = 480;
 
     private static final List<LineSetup> LINES = List.of(
-            new LineSetup("L01", "PRJ-ALPHA", List.of("HRN-10234", "HRN-10235"), 460),
-            new LineSetup("L02", "PRJ-ALPHA", List.of("HRN-10236", "HRN-10237"), 440),
-            new LineSetup("L03", "PRJ-BRAVO", List.of("HRN-20410", "HRN-20411", "HRN-20415"), 400),
-            new LineSetup("L04", "PRJ-BRAVO", List.of("HRN-20420", "HRN-20421"), 410),
-            new LineSetup("L05", "PRJ-CHARLIE", List.of("HRN-30101", "HRN-30102"), 380),
-            new LineSetup("L06", "PRJ-CHARLIE", List.of("HRN-30110"), 390),
-            new LineSetup("L07", "PRJ-DELTA", List.of("HRN-40500", "HRN-40501"), 470),
-            new LineSetup("L08", "PRJ-DELTA", List.of("HRN-40510", "HRN-40512"), 450));
+            new LineSetup("L01", "PRJ-ALPHA", List.of("HRN-10234", "HRN-10235"), 460, 1.03, 0.012),
+            new LineSetup("L02", "PRJ-ALPHA", List.of("HRN-10236", "HRN-10237"), 440, 1.04, 0.010),
+            // Weaker line on output: older equipment, frequent small stops
+            new LineSetup("L03", "PRJ-BRAVO", List.of("HRN-20410", "HRN-20411", "HRN-20415"), 400, 0.95, 0.012),
+            new LineSetup("L04", "PRJ-BRAVO", List.of("HRN-20420", "HRN-20421"), 410, 1.03, 0.011),
+            // Weaker line on quality: complex harness, more crimping defects
+            new LineSetup("L05", "PRJ-CHARLIE", List.of("HRN-30101", "HRN-30102"), 380, 1.02, 0.019),
+            new LineSetup("L06", "PRJ-CHARLIE", List.of("HRN-30110"), 390, 1.03, 0.012),
+            new LineSetup("L07", "PRJ-DELTA", List.of("HRN-40500", "HRN-40501"), 470, 1.02, 0.013),
+            new LineSetup("L08", "PRJ-DELTA", List.of("HRN-40510", "HRN-40512"), 450, 1.04, 0.011));
 
     private static final List<DefectType> DEFECT_TYPES = List.of(
             new DefectType("Mauvais sertissage", "Test électrique", 30),
@@ -92,7 +103,7 @@ public class SyntheticDataFactory {
         boolean breakdown = rnd.nextDouble() < 0.03;
         int downtime = breakdown ? 60 + rnd.nextInt(121) : rnd.nextInt(31);
 
-        double efficiency = 0.96 + rnd.nextGaussian() * 0.03;
+        double efficiency = setup.performance() + rnd.nextGaussian() * 0.03;
         if (shift == Shift.NUIT) {
             efficiency -= 0.03;
         }
@@ -103,7 +114,7 @@ public class SyntheticDataFactory {
         boolean qualityIncident = rnd.nextDouble() < 0.02;
         double defectRate = qualityIncident
                 ? 0.04 + rnd.nextDouble() * 0.02
-                : Math.max(0, 0.012 + rnd.nextGaussian() * 0.004);
+                : Math.max(0, setup.defectRate() + rnd.nextGaussian() * 0.004);
         int defects = (int) Math.round(produced * defectRate);
 
         return new ProductionRecord(day, shift, setup.line(), setup.project(), reference,
