@@ -1,0 +1,23 @@
+# Local services for testing the prod profile and emails.
+#   docker compose up -d
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: reporting
+      POSTGRES_USER: reporting
+      POSTGRES_PASSWORD: reporting   # local only
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # Catches every email sent by the app. Web interface: http://localhost:8025
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  pgdata:

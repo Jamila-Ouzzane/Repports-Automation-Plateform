@@ -1,0 +1,72 @@
+# Data schema (simulated)
+
+The company's real data is confidential, so this project uses an **invented format** that is close
+to what a wiring harness plant typically tracks. Everything in the generated files is fake.
+
+When the real export format is known:
+
+| What changed | Where to change it |
+|---|---|
+| Column names | `app.import` in `src/main/resources/application.yml` (no code change) |
+| Columns added or removed | `ProductionRecord` / `DefectRecord`, `SampleExcelWriter`, `ImportMappingProperties` |
+| KPI formulas | `KpiService` (phase 3) and its tests |
+| ERP connection | `Db2DataSource` configuration, done by the company's IT team (phase 8) |
+
+## File 1: Production (sheet `Production`)
+
+One row = what one line produced during one shift.
+
+| Column | Field key | Type | Example | Rules |
+|---|---|---|---|---|
+| Production_Date | `date` | date | 15/12/2026 | required |
+| Shift | `shift` | text | Matin / Après-midi / Nuit | required, one of the three values |
+| Line | `line` | text | L01 … L08 | required |
+| Project | `project` | text | PRJ-ALPHA | required |
+| Reference | `reference` | text | HRN-10234 | required |
+| Qty_Target | `qty-target` | integer | 450 | ≥ 0 |
+| Qty_Produced | `qty-produced` | integer | 432 | ≥ 0 |
+| Qty_Defects | `qty-defects` | integer | 6 | 0 ≤ value ≤ Qty_Produced |
+| Downtime_Min | `downtime-min` | integer | 25 | 0 ≤ value ≤ 480 |
+
+Uniqueness: one row per (Production_Date, Shift, Line).
+
+## File 2: Defects (sheet `Defauts`)
+
+One row = defects of one type found on one line during one shift.
+For a given date/shift/line, `Defect_Count` adds up to `Qty_Defects` of the production file.
+
+| Column | Field key | Type | Example |
+|---|---|---|---|
+| Inspection_Date | `date` | date | 15/12/2026 |
+| Shift | `shift` | text | Nuit |
+| Line | `line` | text | L03 |
+| Reference | `reference` | text | HRN-20410 |
+| Defect_Type | `defect-type` | text | Mauvais sertissage |
+| Station | `station` | text | Test électrique |
+| Defect_Count | `count` | integer | 3 |
+
+Defect types: Mauvais sertissage, Fil inversé, Circuit ouvert (Test électrique);
+Connecteur endommagé, Clip manquant, Ruban mal posé (Contrôle visuel);
+Longueur hors tolérance (Contrôle dimensionnel).
+
+## Simulation rules
+
+Defined in `SyntheticDataFactory`:
+
+- 8 lines on 4 projects, 3 shifts of 480 min, no production on Sunday.
+- Efficiency about 96% of target (±3%), night shift about 3 points lower.
+- About 3% of shifts have a breakdown of 60–180 min; otherwise 0–30 min of downtime.
+- Defect rate about 1.2%; about 2% of shifts have a quality incident at 4–6%.
+- The same seed always gives the same values for a given day.
+
+## Invalid sample files (`sample-data/invalid/`)
+
+Used to show the import validation (phase 2):
+
+| File | Expected error |
+|---|---|
+| `01_colonne_manquante.xlsx` | Colonne Production_Date manquante |
+| `02_valeurs_incorrectes.xlsx` | "N/A" in Qty_Produced, negative Qty_Target, unknown shift "Soir", invalid date |
+| `03_lignes_vides.xlsx` | Empty rows, empty Line cell |
+| `04_incoherences.xlsx` | Qty_Defects > Qty_Produced, duplicated row |
+| `05_pas_un_excel.xlsx` | Not a valid Excel file |

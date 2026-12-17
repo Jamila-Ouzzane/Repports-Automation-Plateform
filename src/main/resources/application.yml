@@ -1,0 +1,58 @@
+# Default configuration: local development.
+# Production settings are in application-prod.yml (activate with SPRING_PROFILES_ACTIVE=prod).
+
+spring:
+  application:
+    name: reporting
+  datasource:
+    # Local H2 database in ./data, no installation needed
+    url: jdbc:h2:file:./data/reporting;AUTO_SERVER=TRUE
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: true          # http://localhost:8080/h2-console
+  mail:
+    # Mailpit from docker-compose.yml: emails are caught, not sent (http://localhost:8025)
+    host: localhost
+    port: 1025
+
+app:
+  datasource:
+    # mock  = simulated data (available now)
+    # excel = data from imported Excel files (phase 2)
+    # erp   = read-only connection to the company ERP (phase 8)
+    mode: mock
+    mock:
+      seed: 42
+
+  # Field -> column name in the Excel files.
+  # These are the names of the SIMULATED format (see docs/data-schema.md).
+  # When the real export format is known, change the column names here.
+  import:
+    production:
+      sheet: Production
+      columns:
+        date: Production_Date
+        shift: Shift
+        line: Line
+        project: Project
+        reference: Reference
+        qty-target: Qty_Target
+        qty-produced: Qty_Produced
+        qty-defects: Qty_Defects
+        downtime-min: Downtime_Min
+    defects:
+      sheet: Defauts
+      columns:
+        date: Inspection_Date
+        shift: Shift
+        line: Line
+        reference: Reference
+        defect-type: Defect_Type
+        station: Station
+        count: Defect_Count

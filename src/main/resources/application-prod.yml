@@ -1,0 +1,23 @@
+# Production profile: SPRING_PROFILES_ACTIVE=prod
+# All secrets come from environment variables; never write them in this file.
+
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/reporting}
+    username: ${DB_USER:reporting}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: update       # TODO: switch to database migrations (Flyway) before going live
+  h2:
+    console:
+      enabled: false
+  mail:
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT:25}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+
+app:
+  datasource:
+    mode: ${APP_DATASOURCE_MODE:mock}
