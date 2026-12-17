@@ -19,5 +19,11 @@ spring:
     password: ${SMTP_PASSWORD:}
 
 app:
+  security:
+    initial-admin:
+      username: ${APP_ADMIN_USERNAME:admin}
+      # Leave empty to get a random password in the logs at first start
+      password: ${APP_ADMIN_PASSWORD:}
+    demo-users: false
   datasource:
     mode: ${APP_DATASOURCE_MODE:mock}

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Connexion')}"></head>
+<body class="bg-light">
+<main class="container py-5" style="max-width: 420px">
+    <h1 class="h4 mb-4 text-center">Plateforme de reporting</h1>
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+            <div th:if="${param.error}" class="alert alert-danger py-2">
+                Identifiant ou mot de passe incorrect, ou compte désactivé.
+            </div>
+            <div th:if="${param.logout}" class="alert alert-success py-2">Vous êtes déconnecté.</div>
+            <form th:action="@{/login}" method="post">
+                <div class="mb-3">
+                    <label class="form-label" for="username">Identifiant</label>
+                    <input class="form-control" id="username" name="username" autocomplete="username" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="password">Mot de passe</label>
+                    <input class="form-control" id="password" name="password" type="password"
+                           autocomplete="current-password" required>
+                </div>
+                <button class="btn btn-primary w-100" type="submit">Se connecter</button>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

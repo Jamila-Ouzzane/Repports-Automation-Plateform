@@ -28,13 +28,20 @@ Use `./mvnw` in Git Bash, `.\mvnw.cmd` in PowerShell.
 ./mvnw compile exec:java -Dexec.args="--from 2026-11-01 --to 2026-11-30 --out sample-data --seed 42"
 ```
 
-Demo users (temporary, replaced by database users in phase 1):
+Users are stored in the database. In dev, the first start creates:
 
-| User | Password | Role |
-|---|---|---|
-| admin | admin | ADMIN |
-| manager | manager | MANAGER |
-| employe | employe | EMPLOYE |
+| User | Password | Role | Reports |
+|---|---|---|---|
+| admin | admin | Administrateur | all |
+| manager | manager | Responsable | production, qualité |
+| employe | employe | Employé | production |
+
+Administrators manage accounts at `/admin/users`; every user can change their password
+by clicking their name in the top bar. Accounts are disabled, never deleted, so the report
+history keeps track of who generated what.
+
+In prod, only the first administrator is created: set `APP_ADMIN_PASSWORD`, or leave it
+empty and read the generated password in the logs at first start.
 
 Local tools in dev: H2 console at `/h2-console` (JDBC URL `jdbc:h2:file:./data/reporting`, user `sa`),
 Mailpit at http://localhost:8025 when Docker Compose is running.
@@ -48,26 +55,29 @@ Mailpit at http://localhost:8025 when Docker Compose is running.
 | `app.import.*` | Field → Excel column name mapping |
 
 Production: `SPRING_PROFILES_ACTIVE=prod`, with `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SMTP_HOST`,
-`SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` as environment variables (see `application-prod.yml`).
-The prod profile has no demo users, so it is not usable before phase 1.
+`SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `APP_ADMIN_PASSWORD` as environment variables (see `application-prod.yml`).
 
 ## Structure
 
 ```
 src/main/java/com/automation/reporting/
-├── config/      SecurityConfig (login, temporary demo users)
+├── config/      SecurityConfig (login, access rules)
 ├── data/        ProductionRecord, DefectRecord, Shift,
 │                ProductionDataSource (interface) + MockDataSource
 ├── generator/   SyntheticDataFactory (simulation), SampleExcelWriter,
 │                SampleFileGenerator (valid + invalid files), GeneratorCli
 ├── importer/    ImportMappingProperties (column mapping)
-└── web/         HomeController
+├── report/      ReportType
+├── user/        AppUser, Role, UserService, DatabaseUserDetailsService,
+│                InitialUsersLoader (first admin + demo users)
+└── web/         HomeController, LoginController, AccountController,
+                 admin/UserAdminController
 ```
 
 ## Roadmap
 
 - [x] Phase 0: project setup, data schema, simulated data, column mapping
-- [ ] Phase 1: users, roles and permissions in the database
+- [x] Phase 1: users, roles and permissions in the database
 - [ ] Phase 2: Excel import and validation (`ExcelDataSource`)
 - [ ] Phase 3: KPI calculation (`KpiService`)
 - [ ] Phase 4: PDF and Excel reports (JasperReports, POI)

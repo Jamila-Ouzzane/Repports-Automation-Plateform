@@ -22,6 +22,14 @@ spring:
     port: 1025
 
 app:
+  security:
+    # First administrator, created only when the database has no users
+    initial-admin:
+      username: admin
+      password: admin        # dev only; empty = random password written in the logs
+    # Also create demo users manager/manager and employe/employe (dev only)
+    demo-users: true
+
   datasource:
     # mock  = simulated data (available now)
     # excel = data from imported Excel files (phase 2)
