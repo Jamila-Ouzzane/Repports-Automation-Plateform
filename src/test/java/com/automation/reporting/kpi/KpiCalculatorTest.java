@@ -164,6 +164,30 @@ class KpiCalculatorTest {
         assertThat(report.defectFilesDisagree()).isFalse();
     }
 
+    @Test
+    void serviceFiltersOnOneLine() {
+        com.automation.reporting.data.ProductionDataSource source = new com.automation.reporting.data.ProductionDataSource() {
+            public List<ProductionRecord> fetchProduction(LocalDate from, LocalDate to) {
+                return PRODUCTION;
+            }
+
+            public List<DefectRecord> fetchDefects(LocalDate from, LocalDate to) {
+                return DEFECTS;
+            }
+
+            public java.util.Optional<LocalDate> latestDate() {
+                return java.util.Optional.of(MON_9_NOV);
+            }
+        };
+        KpiService service = new KpiService(source, THRESHOLDS);
+
+        KpiReport l02 = service.compute(MON_2_NOV, MON_9_NOV, Granularity.DAY, "L02");
+        assertThat(l02.total().produced()).isEqualTo(990);
+        assertThat(l02.defectDetailTotal()).isEqualTo(6);
+        assertThat(service.compute(MON_2_NOV, MON_9_NOV, Granularity.DAY, " ").total().produced()).isEqualTo(1730);
+        assertThat(service.lines(MON_2_NOV, MON_9_NOV)).containsExactly("L01", "L02");
+    }
+
     private static ProductionRecord row(LocalDate date, Shift shift, String line, String project,
                                         int target, int produced, int defects, int downtime) {
         return new ProductionRecord(date, shift, line, project, "REF", target, produced, defects, downtime);

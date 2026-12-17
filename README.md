@@ -63,6 +63,15 @@ The validation rules are listed in [docs/data-schema.md](docs/data-schema.md).
 The home page shows the indicators of the last 7 days that have data, and the lines below
 target. Formulas, breakdowns and targets are described in [docs/kpi.md](docs/kpi.md).
 
+## Dashboard
+
+`/dashboard` (menu **Tableau de bord**, all users) shows the indicators of a chosen period
+(default: the last 30 days of data) for all lines or for one line, with Chart.js charts:
+production vs objective, achievement by shift and by line, quality rate by line, defect rate
+over time and the Pareto of defect types. Values below target are shown in red. Users only
+see the production and quality parts they are allowed. Periods up to 31 days are shown by
+day, up to 120 days by week, longer ones by month.
+
 ## Reports
 
 Managers and administrators generate reports at `/reports/new` (menu **Rapports**): choose the
@@ -112,8 +121,9 @@ src/main/java/com/automation/reporting/
 │                PdfReportRenderer (JasperReports), ExcelReportRenderer (POI), ReportService
 ├── user/        AppUser, Role, UserService, DatabaseUserDetailsService,
 │                InitialUsersLoader (first admin + demo users)
-└── web/         HomeController, LoginController, AccountController, ImportController, ReportController,
-                 Formats (number formatting), admin/UserAdminController
+└── web/         HomeController, DashboardController + DashboardCharts (chart data), LoginController,
+                 AccountController, ImportController, ReportController, Formats (number formatting),
+                 admin/UserAdminController
 ```
 
 ## Roadmap
@@ -123,7 +133,7 @@ src/main/java/com/automation/reporting/
 - [x] Phase 2: Excel import and validation (`ExcelDataSource`)
 - [x] Phase 3: KPI calculation (`KpiService`)
 - [x] Phase 4: PDF and Excel reports (JasperReports, POI)
-- [ ] Phase 5: dashboard (Chart.js)
+- [x] Phase 5: dashboard (Chart.js)
 - [ ] Phase 6: report history
 - [ ] Phase 7: scheduling and email
 - [ ] Phase 8: ERP connector (`Db2DataSource`, read-only) and integration guide

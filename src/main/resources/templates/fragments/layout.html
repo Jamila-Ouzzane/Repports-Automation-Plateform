@@ -15,6 +15,7 @@
         <a class="navbar-brand" th:href="@{/}">Plateforme de reporting</a>
         <ul class="navbar-nav me-auto">
             <li class="nav-item"><a class="nav-link" th:href="@{/}">Accueil</a></li>
+            <li class="nav-item"><a class="nav-link" th:href="@{/dashboard}">Tableau de bord</a></li>
             <li class="nav-item" sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
                 <a class="nav-link" th:href="@{/imports}">Imports</a>
             </li>

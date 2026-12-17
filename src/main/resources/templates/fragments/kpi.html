@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- KPI cards. Production cards and quality cards follow the user's report permissions. -->
+<div th:fragment="cards(kpi, showProduction, showQuality)" class="row g-3 mb-4"
+     th:with="t=${kpi.total()}, goal=${kpi.thresholds()}">
+    <th:block th:if="${showProduction}">
+        <div class="col-6 col-lg">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Production</div>
+                <div class="fs-4 fw-semibold" th:text="${@fmt.num(t.produced())}">0</div>
+                <div class="small text-muted" th:text="'Objectif ' + ${@fmt.num(t.target())}">Objectif</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Réalisation / objectif</div>
+                <div class="fs-4 fw-semibold" th:classappend="${goal.achievementOk(t)} ? '' : 'text-danger'"
+                     th:text="${@fmt.pct(t.achievementRate(), 1)}">0 %</div>
+                <div class="small text-muted"
+                     th:text="'Cible ' + ${@fmt.pct(goal.achievementTarget(), 1)} + ' · écart ' + ${@fmt.signed(t.gap())}">Cible</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Disponibilité</div>
+                <div class="fs-4 fw-semibold" th:text="${@fmt.pct(t.availabilityRate(), 1)}">0 %</div>
+                <div class="small text-muted" th:text="${@fmt.num(t.downtimeMin())} + ' min d’arrêt'">arrêts</div>
+            </div></div>
+        </div>
+    </th:block>
+    <th:block th:if="${showQuality}">
+        <div class="col-6 col-lg">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Taux de qualité</div>
+                <div class="fs-4 fw-semibold" th:classappend="${goal.qualityOk(t)} ? '' : 'text-danger'"
+                     th:text="${@fmt.pct(t.qualityRate(), 2)}">0 %</div>
+                <div class="small text-muted" th:text="'Cible ' + ${@fmt.pct(goal.qualityTarget(), 1)}">Cible</div>
+            </div></div>
+        </div>
+        <div class="col-6 col-lg">
+            <div class="card h-100"><div class="card-body">
+                <div class="text-muted small">Défauts</div>
+                <div class="fs-4 fw-semibold" th:text="${@fmt.num(t.defects())}">0</div>
+                <div class="small text-muted" th:text="${@fmt.num(t.ppm())} + ' PPM · ' + ${@fmt.pct(t.defectRate(), 2)}">PPM</div>
+            </div></div>
+        </div>
+    </th:block>
+</div>
+
+</body>
+</html>
