@@ -7,7 +7,10 @@
 <main class="container py-4" style="max-width: 760px">
     <div th:replace="~{fragments/layout :: alerts}"></div>
 
-    <h1 class="h4 mb-3">Générer un rapport</h1>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h4 mb-0">Générer un rapport</h1>
+        <a th:href="@{/reports}">Historique des rapports</a>
+    </div>
 
     <div th:if="${types.isEmpty()}" class="alert alert-warning">
         Aucun type de rapport ne vous est autorisé. Demandez l'accès à un administrateur.
@@ -44,6 +47,7 @@
         </div>
         <div class="mt-4">
             <button class="btn btn-primary" type="submit">Générer et télécharger</button>
+            <span class="form-text ms-2">Le rapport est aussi ajouté à l’historique.</span>
         </div>
     </form>
 

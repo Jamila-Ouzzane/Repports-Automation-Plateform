@@ -11,8 +11,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.automation.reporting.generator.SampleFileGenerator;
+import com.automation.reporting.history.ReportHistoryService;
+import com.automation.reporting.history.ReportOrigin;
+import com.automation.reporting.history.ReportStorageProperties;
+import com.automation.reporting.history.StoredReport;
+import com.automation.reporting.history.StoredReportRepository;
 import com.automation.reporting.importer.ImportFileType;
 import com.automation.reporting.importer.ImportService;
+import com.automation.reporting.report.ReportFormat;
 import com.automation.reporting.report.ReportType;
 import com.automation.reporting.user.Role;
 import com.automation.reporting.user.UserService;
@@ -49,6 +55,15 @@ class ReportWebTest {
 
     @Autowired
     UserService userService;
+
+    @Autowired
+    ReportHistoryService history;
+
+    @Autowired
+    StoredReportRepository storedReports;
+
+    @Autowired
+    ReportStorageProperties storage;
 
     @BeforeEach
     void importOneDay() throws Exception {
@@ -102,5 +117,69 @@ class ReportWebTest {
     @WithMockUser(username = "employe", roles = "EMPLOYE")
     void employeeCannotGenerateReports() throws Exception {
         mvc.perform(get("/reports/new")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "manager", roles = "MANAGER")
+    void generatedReportsAppearInTheHistory() throws Exception {
+        mvc.perform(post("/reports/generate").with(csrf())
+                        .param("type", "PRODUCTION").param("format", "EXCEL")
+                        .param("from", DAY.toString()).param("to", DAY.toString()))
+                .andExpect(status().isOk());
+
+        StoredReport stored = storedReports.findAll().getLast();
+        assertThat(stored.getFilename()).isEqualTo("rapport-production_2026-12-01.xlsx");
+        mvc.perform(get("/reports"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("/reports/" + stored.getId() + "/download")))
+                .andExpect(content().string(Matchers.containsString("01/12/2026")));
+        mvc.perform(get("/reports/" + stored.getId() + "/download"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition",
+                        Matchers.containsString("rapport-production_2026-12-01.xlsx")));
+    }
+
+    @Test
+    @WithMockUser(username = "op.hist", roles = "EMPLOYE")
+    void employeeDownloadsOnlyAllowedReports() throws Exception {
+        userService.create("op.hist", "Opérateur", null, Role.EMPLOYE, Set.of(ReportType.PRODUCTION), "motdepasse");
+        long production = history.generateAndStore(ReportType.PRODUCTION, DAY, DAY, ReportFormat.PDF,
+                "manager", "Manager", ReportOrigin.MANUEL).entry().getId();
+        long quality = history.generateAndStore(ReportType.QUALITE, DAY, DAY, ReportFormat.PDF,
+                "manager", "Manager", ReportOrigin.MANUEL).entry().getId();
+
+        mvc.perform(get("/reports"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(Matchers.containsString("/reports/" + production + "/download")))
+                .andExpect(content().string(Matchers.not(Matchers.containsString("/reports/" + quality + "/download"))))
+                .andExpect(content().string(Matchers.not(Matchers.containsString("Générer un rapport"))))
+                .andExpect(content().string(Matchers.not(Matchers.containsString("Supprimer"))));
+        mvc.perform(get("/reports/" + production + "/download")).andExpect(status().isOk());
+        mvc.perform(get("/reports/" + quality + "/download")).andExpect(status().isNotFound());
+        mvc.perform(get("/reports/999999/download")).andExpect(status().isNotFound());
+        mvc.perform(post("/reports/" + production + "/delete").with(csrf())).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void adminDeletesAReport() throws Exception {
+        long id = history.generateAndStore(ReportType.PRODUCTION, DAY, DAY, ReportFormat.EXCEL,
+                "admin", "Admin", ReportOrigin.MANUEL).entry().getId();
+
+        mvc.perform(post("/reports/" + id + "/delete").with(csrf()))
+                .andExpect(redirectedUrl("/reports"));
+        assertThat(storedReports.findById(id)).isEmpty();
+    }
+
+    @Test
+    @WithMockUser(username = "admin", roles = "ADMIN")
+    void missingFileShowsAMessage() throws Exception {
+        StoredReport report = history.generateAndStore(ReportType.PRODUCTION, DAY, DAY, ReportFormat.EXCEL,
+                "admin", "Admin", ReportOrigin.MANUEL).entry();
+        Files.delete(storage.storageDir().resolve(report.getStoragePath()));
+
+        mvc.perform(get("/reports/" + report.getId() + "/download"))
+                .andExpect(redirectedUrl("/reports"))
+                .andExpect(flash().attribute("error", Matchers.containsString("plus disponible")));
     }
 }

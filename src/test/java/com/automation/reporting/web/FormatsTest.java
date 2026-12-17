@@ -24,4 +24,11 @@ class FormatsTest {
         assertThat(fmt.signed(35)).isEqualTo("+35");
         assertThat(fmt.signed(0)).isEqualTo("0");
     }
+
+    @Test
+    void sizes() {
+        assertThat(fmt.size(812)).isEqualTo("812 o");
+        assertThat(fmt.size(245_760)).isEqualTo("240 Ko");
+        assertThat(fmt.size(3_250_000)).isEqualTo("3,1 Mo");
+    }
 }

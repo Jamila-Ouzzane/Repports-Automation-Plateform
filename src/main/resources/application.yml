@@ -34,6 +34,10 @@ app:
     # Also create demo users manager/manager and employe/employe (dev only)
     demo-users: true
 
+  # Generated reports are kept here (the database has their description)
+  reports:
+    storage-dir: ./data/reports
+
   # Targets used to flag results (assumptions, to confirm with the company)
   kpi:
     achievement-target: 0.95   # produced / target

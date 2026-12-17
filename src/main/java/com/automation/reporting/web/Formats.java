@@ -41,4 +41,17 @@ public class Formats {
         long v = value.longValue();
         return (v > 0 ? "+" : v < 0 ? "−" : "") + num(Math.abs(v));
     }
+
+    /** File size: 812 → "812 o", 245760 → "240 Ko", 3 250 000 → "3,1 Mo". */
+    public String size(long bytes) {
+        if (bytes < 1024) {
+            return bytes + " o";
+        }
+        if (bytes < 1024 * 1024) {
+            return num(Math.round(bytes / 1024.0)) + " Ko";
+        }
+        NumberFormat format = NumberFormat.getNumberInstance(Locale.FRANCE);
+        format.setMaximumFractionDigits(1);
+        return format.format(bytes / (1024.0 * 1024.0)) + " Mo";
+    }
 }

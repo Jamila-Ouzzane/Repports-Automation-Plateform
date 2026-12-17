@@ -74,9 +74,15 @@ day, up to 120 days by week, longer ones by month.
 
 ## Reports
 
-Managers and administrators generate reports at `/reports/new` (menu **Rapports**): choose the
-type, the period and the format, and the file downloads. Each user only sees the report types
-they are allowed (set by an administrator).
+Managers and administrators generate reports at `/reports/new`: choose the type, the period and
+the format, and the file downloads. Each user only sees the report types they are allowed (set by
+an administrator).
+
+Every generated report is kept in the history at `/reports` (menu **Rapports**, all users):
+search by type, format and covered period, and download again. Employees see the reports of the
+types they are allowed; administrators can delete reports. The files are stored in
+`app.reports.storage-dir` (`./data/reports/yyyy/MM/`), their description in the database: back up
+both together.
 
 | Type | Content |
 |---|---|
@@ -97,9 +103,10 @@ Both formats are built from the same `ReportContent`, so they always show the sa
 | `app.datasource.mock.seed` | Seed of the simulated data |
 | `app.import.*` | Field → Excel column name mapping |
 | `app.kpi.achievement-target`, `app.kpi.quality-target` | Targets used to flag lines (0.95, 0.985) |
+| `app.reports.storage-dir` | Folder of the generated report files (`./data/reports`) |
 
 Production: `SPRING_PROFILES_ACTIVE=prod`, with `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SMTP_HOST`,
-`SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `APP_ADMIN_PASSWORD` as environment variables (see `application-prod.yml`).
+`SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `APP_ADMIN_PASSWORD`, `APP_REPORTS_DIR` as environment variables (see `application-prod.yml`).
 
 ## Structure
 
@@ -111,6 +118,8 @@ src/main/java/com/automation/reporting/
 │                ProductionEntry / DefectEntry (imported rows) + repositories
 ├── generator/   SyntheticDataFactory (simulation), SampleExcelWriter,
 │                SampleFileGenerator (valid + invalid files), GeneratorCli
+├── history/     StoredReport (report history), ReportHistoryService (generate + store, search,
+│                permissions), ReportStorageProperties
 ├── importer/    ImportMappingProperties (column mapping), ExcelTable (reading + cell checks),
 │                ProductionFileParser, DefectFileParser (validation rules),
 │                ImportService, ImportBatch (import history)
@@ -134,7 +143,7 @@ src/main/java/com/automation/reporting/
 - [x] Phase 3: KPI calculation (`KpiService`)
 - [x] Phase 4: PDF and Excel reports (JasperReports, POI)
 - [x] Phase 5: dashboard (Chart.js)
-- [ ] Phase 6: report history
+- [x] Phase 6: report history
 - [ ] Phase 7: scheduling and email
 - [ ] Phase 8: ERP connector (`Db2DataSource`, read-only) and integration guide
 - [ ] Phase 9: packaging and documentation

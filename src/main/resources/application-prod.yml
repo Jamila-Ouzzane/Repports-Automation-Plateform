@@ -27,3 +27,6 @@ app:
     demo-users: false
   datasource:
     mode: ${APP_DATASOURCE_MODE:excel}
+  reports:
+    # Back this folder up with the database
+    storage-dir: ${APP_REPORTS_DIR:./data/reports}
