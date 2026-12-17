@@ -112,7 +112,7 @@
                     <div class="card h-100"><div class="card-body">
                         <h2 class="h6">Défauts par type (Pareto)</h2>
                         <div th:if="${kpi.defectPareto().isEmpty()}" class="text-muted small">
-                            Le fichier des défauts n'a pas été importé pour cette période.
+                            Le détail des défauts n'est pas disponible pour cette période (fichier des défauts non importé).
                         </div>
                         <div th:unless="${kpi.defectPareto().isEmpty()}" style="height: 260px"><canvas id="paretoChart"></canvas></div>
                     </div></div>

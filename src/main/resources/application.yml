@@ -54,10 +54,29 @@ app:
   datasource:
     # excel = data from the Excel files imported in the app (default)
     # mock  = simulated data generated on the fly, no import needed (demos)
-    # erp   = read-only connection to the company ERP (phase 8)
+    # erp   = read-only connection to the company ERP (see app.erp and docs/erp-integration.md)
     mode: excel
     mock:
       seed: 42
+
+  # Read-only connection to the company ERP (DB2 for IBM i with the jt400 driver, or any JDBC database).
+  # Filled in by the company's IT team, see docs/erp-integration.md. Empty url = no ERP connection.
+  erp:
+    url: ""                  # e.g. jdbc:as400://<server>;naming=sql;libraries=REPORTING;date format=iso
+    username: ""
+    password: ""
+    query-timeout-seconds: 60
+    max-rows: 500000
+    # ERP shift code -> MATIN, APRES_MIDI or NUIT
+    shift-codes:
+      "1": MATIN
+      "2": APRES_MIDI
+      "3": NUIT
+    # Default queries read the views of the integration guide; override them here if needed.
+    # queries:
+    #   production: SELECT ... FROM REPORTING.V_PRODUCTION WHERE PRODUCTION_DATE BETWEEN :from AND :to
+    #   defects: SELECT ... FROM REPORTING.V_DEFECTS WHERE INSPECTION_DATE BETWEEN :from AND :to
+    #   latest-date: SELECT MAX(PRODUCTION_DATE) FROM REPORTING.V_PRODUCTION
 
   # Field -> column name in the Excel files.
   # These are the names of the SIMULATED format (see docs/data-schema.md).

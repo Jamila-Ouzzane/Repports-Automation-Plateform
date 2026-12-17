@@ -8,6 +8,13 @@
     <div th:replace="~{fragments/layout :: alerts}"></div>
 
     <h1 class="h4 mb-3">Importer un fichier Excel</h1>
+    <div th:if="${mode == 'erp'}" class="alert alert-info">
+        La production est lue directement dans l’ERP : les fichiers de production importés ici ne sont pas utilisés.
+        Les fichiers de défauts le sont si l’ERP ne fournit pas le détail des défauts.
+    </div>
+    <div th:if="${mode == 'mock'}" class="alert alert-info">
+        Mode démonstration : les indicateurs utilisent des données simulées, pas les fichiers importés.
+    </div>
     <form th:action="@{/imports}" method="post" enctype="multipart/form-data" class="card card-body mb-4">
         <div class="row g-3 align-items-end">
             <div class="col-md-3">

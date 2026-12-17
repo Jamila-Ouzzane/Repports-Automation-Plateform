@@ -118,11 +118,22 @@ server's: check the time zone shown on the page (set `TZ` or `-Duser.timezone` i
 
 In development the emails go to Mailpit (`docker compose up -d`, then http://localhost:8025).
 
+## ERP connection
+
+The platform can read production data directly from the company ERP (DB2 for IBM i, jt400 driver),
+**read-only**. Nobody outside the company needs to see the ERP: the company's IT team creates two
+SQL views in the expected format and a read-only account, sets `ERP_URL`, `ERP_USER`,
+`ERP_PASSWORD`, checks it with **Administration › Connexion ERP › Tester la connexion**, then sets
+`APP_DATASOURCE_MODE=erp`. Defect details come from the ERP if a defect view is given, otherwise
+from the imported Excel files. Step by step guide (in French, for the IT team):
+[docs/erp-integration.md](docs/erp-integration.md), SQL template: [docs/erp/create-views.sql](docs/erp/create-views.sql).
+
 ## Configuration
 
 | Setting | Meaning |
 |---|---|
-| `app.datasource.mode` | `excel` (imported files, default), `mock` (simulated data, no import needed), `erp` (phase 8) |
+| `app.datasource.mode` | `excel` (imported files, default), `mock` (simulated data, no import needed), `erp` (company ERP) |
+| `app.erp.*` | ERP connection, queries, shift codes (see the integration guide) |
 | `app.datasource.mock.seed` | Seed of the simulated data |
 | `app.import.*` | Field → Excel column name mapping |
 | `app.kpi.achievement-target`, `app.kpi.quality-target` | Targets used to flag lines (0.95, 0.985) |
@@ -131,7 +142,8 @@ In development the emails go to Mailpit (`docker compose up -d`, then http://loc
 | `app.mail.from`, `app.mail.base-url` | Sender of the emails; address of the platform for the link in the emails |
 
 Production: `SPRING_PROFILES_ACTIVE=prod`, with `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SMTP_HOST`,
-`SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `APP_ADMIN_PASSWORD`, `APP_REPORTS_DIR`, `APP_MAIL_FROM`, `APP_BASE_URL` as environment variables (see `application-prod.yml`).
+`SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `APP_ADMIN_PASSWORD`, `APP_REPORTS_DIR`, `APP_MAIL_FROM`, `APP_BASE_URL`, `APP_DATASOURCE_MODE`,
+`ERP_URL`, `ERP_USER`, `ERP_PASSWORD` as environment variables (see `application-prod.yml`).
 
 ## Structure
 
@@ -141,6 +153,8 @@ src/main/java/com/automation/reporting/
 ├── data/        ProductionRecord, DefectRecord, Shift,
 │                ProductionDataSource (interface) + ExcelDataSource, MockDataSource,
 │                ProductionEntry / DefectEntry (imported rows) + repositories
+├── erp/         ErpGateway (read-only JDBC, SELECT only), ErpDataSource (mode erp), ErpValues
+│                (IBM i dates, CHAR padding, shift codes), ErpDiagnostics (connection test), ErpProperties
 ├── generator/   SyntheticDataFactory (simulation), SampleExcelWriter,
 │                SampleFileGenerator (valid + invalid files), GeneratorCli
 ├── history/     StoredReport (report history), ReportHistoryService (generate + store, search,
@@ -159,7 +173,7 @@ src/main/java/com/automation/reporting/
 │                InitialUsersLoader (first admin + demo users)
 └── web/         HomeController, DashboardController + DashboardCharts (chart data), LoginController,
                  AccountController, ImportController, ReportController, Formats (number formatting),
-                 admin/UserAdminController, admin/ScheduleAdminController
+                 admin/UserAdminController, admin/ScheduleAdminController, admin/ErpAdminController
 ```
 
 ## Roadmap
@@ -172,5 +186,5 @@ src/main/java/com/automation/reporting/
 - [x] Phase 5: dashboard (Chart.js)
 - [x] Phase 6: report history
 - [x] Phase 7: scheduling and email
-- [ ] Phase 8: ERP connector (`Db2DataSource`, read-only) and integration guide
+- [x] Phase 8: ERP connector (`ErpDataSource`, read-only) and integration guide
 - [ ] Phase 9: packaging and documentation

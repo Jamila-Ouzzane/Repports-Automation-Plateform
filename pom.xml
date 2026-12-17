@@ -31,6 +31,7 @@
 		<poi.version>5.5.1</poi.version>
 		<jasperreports.version>7.0.3</jasperreports.version>
 		<jfreechart.version>1.5.5</jfreechart.version>
+		<jt400.version>21.0.7</jt400.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -109,6 +110,13 @@
 		<dependency>
 			<groupId>org.postgresql</groupId>
 			<artifactId>postgresql</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<!-- JDBC driver for DB2 for IBM i (ERP connection, mode erp) -->
+		<dependency>
+			<groupId>net.sf.jt400</groupId>
+			<artifactId>jt400</artifactId>
+			<version>${jt400.version}</version>
 			<scope>runtime</scope>
 		</dependency>
 		<dependency>

@@ -10,7 +10,7 @@ When the real export format is known:
 | Column names | `app.import` in `src/main/resources/application.yml` (no code change) |
 | Columns added or removed | `ProductionRecord` / `DefectRecord`, `SampleExcelWriter`, `ImportMappingProperties` |
 | KPI formulas | `KpiService` (phase 3) and its tests |
-| ERP connection | `Db2DataSource` configuration, done by the company's IT team (phase 8) |
+| ERP connection | Views and read-only account created by the company's IT team, see [erp-integration.md](erp-integration.md) |
 
 ## File 1: Production (sheet `Production`)
 

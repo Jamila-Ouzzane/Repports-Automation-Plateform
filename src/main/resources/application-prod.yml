@@ -35,3 +35,7 @@ app:
   mail:
     from: ${APP_MAIL_FROM:reporting@localhost}
     base-url: ${APP_BASE_URL:}
+  erp:
+    url: ${ERP_URL:}
+    username: ${ERP_USER:}
+    password: ${ERP_PASSWORD:}

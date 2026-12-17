@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Connexion ERP')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4" style="max-width: 980px">
+    <h1 class="h4 mb-1">Connexion ERP</h1>
+    <p class="text-muted">Lecture seule. Les paramètres sont définis par le service informatique
+        (variables d’environnement) et ne sont pas modifiables ici.</p>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Source de données utilisée</dt>
+                <dd class="col-sm-8">
+                    <span class="badge text-bg-secondary" th:text="${mode}">excel</span>
+                    <span class="small text-muted" th:switch="${mode}">
+                        <span th:case="'erp'">données lues dans l’ERP</span>
+                        <span th:case="'mock'">données simulées</span>
+                        <span th:case="*">fichiers Excel importés</span>
+                    </span>
+                </dd>
+                <dt class="col-sm-4">Connexion ERP</dt>
+                <dd class="col-sm-8">
+                    <code th:if="${erp.configured}" th:text="${erp.safeUrl()}">jdbc:as400://…</code>
+                    <span th:unless="${erp.configured}" class="text-muted">non configurée (ERP_URL vide)</span>
+                </dd>
+                <th:block th:if="${erp.configured}">
+                    <dt class="col-sm-4">Utilisateur</dt>
+                    <dd class="col-sm-8" th:text="${erp.username().isBlank()} ? '—' : ${erp.username()}">LECTURE</dd>
+                    <dt class="col-sm-4">Détail des défauts</dt>
+                    <dd class="col-sm-8" th:text="${hasDefectQuery} ? 'lu dans l’ERP' : 'fichiers Excel importés'">—</dd>
+                    <dt class="col-sm-4">Délai maximum par requête</dt>
+                    <dd class="col-sm-8" th:text="${erp.queryTimeoutSeconds()} + ' s'">60 s</dd>
+                </th:block>
+            </dl>
+        </div>
+    </div>
+
+    <form th:if="${erp.configured}" th:action="@{/admin/erp/test}" method="post" class="mb-3">
+        <button class="btn btn-primary" type="submit">Tester la connexion</button>
+        <span class="form-text ms-2">Lit les 7 derniers jours de données, sans rien modifier.</span>
+    </form>
+    <div th:unless="${erp.configured}" class="alert alert-info">
+        Pour connecter l’ERP, le service informatique suit le guide <code>docs/erp-integration.md</code>
+        puis définit <code>ERP_URL</code>, <code>ERP_USER</code> et <code>ERP_PASSWORD</code>.
+    </div>
+
+    <th:block th:if="${result != null}">
+        <div class="alert" th:classappend="${result.ok()} ? 'alert-success' : 'alert-danger'"
+             th:text="${result.ok()} ? 'Test réussi.' : 'Le test a échoué : voir le détail ci-dessous.'">Résultat</div>
+        <div class="card mb-3">
+            <ul class="list-group list-group-flush">
+                <li class="list-group-item d-flex gap-3" th:each="s : ${result.steps()}">
+                    <span class="badge align-self-start mt-1" th:text="${s.ok()} ? 'OK' : 'Échec'"
+                          th:classappend="${s.ok()} ? 'text-bg-success' : 'text-bg-danger'">OK</span>
+                    <div class="flex-fill">
+                        <div class="fw-semibold" th:text="${s.name()}">Étape</div>
+                        <div class="small text-break" th:text="${s.detail()}">détail</div>
+                    </div>
+                    <span class="small text-muted text-nowrap" th:text="${s.millis()} + ' ms'">0 ms</span>
+                </li>
+            </ul>
+        </div>
+
+        <div class="card mb-3" th:unless="${result.productionSample().isEmpty()}">
+            <div class="card-header">Exemple de lignes de production lues</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light"><tr>
+                        <th>Date</th><th>Équipe</th><th>Ligne</th><th>Projet</th><th>Référence</th>
+                        <th class="text-end">Objectif</th><th class="text-end">Produit</th>
+                        <th class="text-end">Défauts</th><th class="text-end">Arrêt (min)</th>
+                    </tr></thead>
+                    <tbody>
+                    <tr th:each="r : ${result.productionSample()}">
+                        <td th:text="${#temporals.format(r.date(), 'dd/MM/yyyy')}"></td>
+                        <td th:text="${r.shift().label()}"></td>
+                        <td th:text="${r.line()}"></td>
+                        <td th:text="${r.project()}"></td>
+                        <td th:text="${r.reference()}"></td>
+                        <td class="text-end" th:text="${r.qtyTarget()}"></td>
+                        <td class="text-end" th:text="${r.qtyProduced()}"></td>
+                        <td class="text-end" th:text="${r.qtyDefects()}"></td>
+                        <td class="text-end" th:text="${r.downtimeMin()}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card mb-3" th:unless="${result.defectSample().isEmpty()}">
+            <div class="card-header">Exemple de lignes de défauts lues</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light"><tr>
+                        <th>Date</th><th>Équipe</th><th>Ligne</th><th>Référence</th><th>Type</th><th>Poste</th>
+                        <th class="text-end">Nombre</th>
+                    </tr></thead>
+                    <tbody>
+                    <tr th:each="r : ${result.defectSample()}">
+                        <td th:text="${#temporals.format(r.date(), 'dd/MM/yyyy')}"></td>
+                        <td th:text="${r.shift().label()}"></td>
+                        <td th:text="${r.line()}"></td>
+                        <td th:text="${r.reference()}"></td>
+                        <td th:text="${r.defectType()}"></td>
+                        <td th:text="${r.station()}"></td>
+                        <td class="text-end" th:text="${r.count()}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </th:block>
+</main>
+</body>
+</html>
