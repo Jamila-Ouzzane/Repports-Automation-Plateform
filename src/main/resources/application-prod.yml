@@ -26,4 +26,4 @@ app:
       password: ${APP_ADMIN_PASSWORD:}
     demo-users: false
   datasource:
-    mode: ${APP_DATASOURCE_MODE:mock}
+    mode: ${APP_DATASOURCE_MODE:excel}

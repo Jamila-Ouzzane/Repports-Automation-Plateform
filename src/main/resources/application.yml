@@ -16,6 +16,10 @@ spring:
   h2:
     console:
       enabled: true          # http://localhost:8080/h2-console
+  servlet:
+    multipart:
+      max-file-size: 10MB    # largest Excel file accepted
+      max-request-size: 11MB
   mail:
     # Mailpit from docker-compose.yml: emails are caught, not sent (http://localhost:8025)
     host: localhost
@@ -31,10 +35,10 @@ app:
     demo-users: true
 
   datasource:
-    # mock  = simulated data (available now)
-    # excel = data from imported Excel files (phase 2)
+    # excel = data from the Excel files imported in the app (default)
+    # mock  = simulated data generated on the fly, no import needed (demos)
     # erp   = read-only connection to the company ERP (phase 8)
-    mode: mock
+    mode: excel
     mock:
       seed: 42
 

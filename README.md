@@ -46,11 +46,23 @@ empty and read the generated password in the logs at first start.
 Local tools in dev: H2 console at `/h2-console` (JDBC URL `jdbc:h2:file:./data/reporting`, user `sa`),
 Mailpit at http://localhost:8025 when Docker Compose is running.
 
+## Importing data
+
+Managers and administrators import files at `/imports` (menu **Imports**):
+
+1. Generate sample files (see Commands), or use a real export.
+2. Choose the file type (Production or Défauts) and the `.xlsx` file.
+3. The file is fully checked first. If any row has an error, **nothing is saved** and the
+   page lists every error with its Excel row and column. Otherwise the rows are saved.
+4. Importing a file again replaces the data of the same days instead of doubling it.
+
+The validation rules are listed in [docs/data-schema.md](docs/data-schema.md).
+
 ## Configuration
 
 | Setting | Meaning |
 |---|---|
-| `app.datasource.mode` | `mock` (simulated data), `excel` (phase 2), `erp` (phase 8) |
+| `app.datasource.mode` | `excel` (imported files, default), `mock` (simulated data, no import needed), `erp` (phase 8) |
 | `app.datasource.mock.seed` | Seed of the simulated data |
 | `app.import.*` | Field → Excel column name mapping |
 
@@ -63,14 +75,17 @@ Production: `SPRING_PROFILES_ACTIVE=prod`, with `DB_URL`, `DB_USER`, `DB_PASSWOR
 src/main/java/com/automation/reporting/
 ├── config/      SecurityConfig (login, access rules)
 ├── data/        ProductionRecord, DefectRecord, Shift,
-│                ProductionDataSource (interface) + MockDataSource
+│                ProductionDataSource (interface) + ExcelDataSource, MockDataSource,
+│                ProductionEntry / DefectEntry (imported rows) + repositories
 ├── generator/   SyntheticDataFactory (simulation), SampleExcelWriter,
 │                SampleFileGenerator (valid + invalid files), GeneratorCli
-├── importer/    ImportMappingProperties (column mapping)
+├── importer/    ImportMappingProperties (column mapping), ExcelTable (reading + cell checks),
+│                ProductionFileParser, DefectFileParser (validation rules),
+│                ImportService, ImportBatch (import history)
 ├── report/      ReportType
 ├── user/        AppUser, Role, UserService, DatabaseUserDetailsService,
 │                InitialUsersLoader (first admin + demo users)
-└── web/         HomeController, LoginController, AccountController,
+└── web/         HomeController, LoginController, AccountController, ImportController,
                  admin/UserAdminController
 ```
 
@@ -78,7 +93,7 @@ src/main/java/com/automation/reporting/
 
 - [x] Phase 0: project setup, data schema, simulated data, column mapping
 - [x] Phase 1: users, roles and permissions in the database
-- [ ] Phase 2: Excel import and validation (`ExcelDataSource`)
+- [x] Phase 2: Excel import and validation (`ExcelDataSource`)
 - [ ] Phase 3: KPI calculation (`KpiService`)
 - [ ] Phase 4: PDF and Excel reports (JasperReports, POI)
 - [ ] Phase 5: dashboard (Chart.js)

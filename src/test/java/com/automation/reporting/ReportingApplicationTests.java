@@ -2,7 +2,7 @@ package com.automation.reporting;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.automation.reporting.data.MockDataSource;
+import com.automation.reporting.data.ExcelDataSource;
 import com.automation.reporting.data.ProductionDataSource;
 import com.automation.reporting.importer.ImportMappingProperties;
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,7 @@ class ReportingApplicationTests {
 
 	@Test
 	void contextLoads() {
-		assertThat(dataSource).isInstanceOf(MockDataSource.class);
+		assertThat(dataSource).isInstanceOf(ExcelDataSource.class);
 	}
 
 	@Test

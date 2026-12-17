@@ -3,6 +3,7 @@ package com.automation.reporting.data;
 import com.automation.reporting.generator.SyntheticDataFactory;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -26,5 +27,11 @@ public class MockDataSource implements ProductionDataSource {
     @Override
     public List<DefectRecord> fetchDefects(LocalDate from, LocalDate to) {
         return factory.generate(from, to).defects();
+    }
+
+    /** Simulated data exists for every past day. */
+    @Override
+    public Optional<LocalDate> latestDate() {
+        return Optional.of(LocalDate.now().minusDays(1));
     }
 }

@@ -49,6 +49,29 @@ Defect types: Mauvais sertissage, Fil inversé, Circuit ouvert (Test électrique
 Connecteur endommagé, Clip manquant, Ruban mal posé (Contrôle visuel);
 Longueur hors tolérance (Contrôle dimensionnel).
 
+## Import validation
+
+Checked in this order; a file is saved only if no error is found (all or nothing).
+
+1. **Format**: `.xlsx` extension, readable Excel workbook, 10 MB maximum.
+2. **Sheet**: the configured sheet (`Production` / `Defauts`); if the workbook has only one sheet, that one is used.
+3. **Columns**: header row = first row; names compared without case; extra columns are ignored;
+   every missing column is reported (`Le fichier est invalide : colonne X manquante.`).
+4. **Rows**: completely empty rows are skipped (and counted). Every other row is checked:
+   - required cells not empty;
+   - dates as Excel dates, or text `JJ/MM/AAAA`, `J/M/AAAA` or `AAAA-MM-JJ`;
+   - whole numbers within limits (see the Rules column above; defect count ≥ 1);
+   - shift is Matin, Après-midi or Nuit (case ignored);
+   - production: `Qty_Defects` ≤ `Qty_Produced`;
+   - no duplicate key: (date, shift, line) for production,
+     (date, shift, line, reference, defect type) for defects.
+
+Every error is listed with its Excel row number and column. A valid import **replaces** the rows
+already stored for the same days.
+
+Not checked yet: consistency between the two files (defect details adding up to `Qty_Defects`),
+because they are imported separately.
+
 ## Simulation rules
 
 Defined in `SyntheticDataFactory`:

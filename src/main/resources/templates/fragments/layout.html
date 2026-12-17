@@ -15,6 +15,9 @@
         <a class="navbar-brand" th:href="@{/}">Plateforme de reporting</a>
         <ul class="navbar-nav me-auto">
             <li class="nav-item"><a class="nav-link" th:href="@{/}">Accueil</a></li>
+            <li class="nav-item" sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
+                <a class="nav-link" th:href="@{/imports}">Imports</a>
+            </li>
             <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                 <a class="nav-link" th:href="@{/admin/users}">Utilisateurs</a>
             </li>
@@ -36,5 +39,11 @@
     <div th:if="${error}" class="alert alert-danger" th:text="${error}">Erreur</div>
 </div>
 
+<!-- Import status badge -->
+<span th:fragment="statusBadge(b)" th:switch="${b.status.name()}">
+    <span th:case="'VALIDE'" class="badge text-bg-success" th:text="${b.status.label()}">Validé</span>
+    <span th:case="'REJETE'" class="badge text-bg-danger" th:text="${b.status.label()}">Rejeté</span>
+    <span th:case="*" class="badge text-bg-secondary" th:text="${b.status.label()}">En cours</span>
+</span>
 </body>
 </html>
