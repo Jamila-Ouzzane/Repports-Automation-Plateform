@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Envois planifiés')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h4 mb-1">Envois planifiés</h1>
+            <div class="text-muted small">Les rapports sont générés automatiquement, ajoutés à l’historique
+                et envoyés par e-mail en pièce jointe.</div>
+        </div>
+        <a class="btn btn-primary btn-sm" th:href="@{/admin/schedules/new}">Nouvel envoi</a>
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Envoi</th>
+                    <th>Quand</th>
+                    <th>Destinataires</th>
+                    <th>Prochain envoi</th>
+                    <th>Dernier envoi</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${schedules.isEmpty()}">
+                    <td colspan="6" class="text-center text-muted py-4">Aucun envoi planifié.</td>
+                </tr>
+                <tr th:each="s : ${schedules}" th:classappend="${s.enabled} ? '' : 'text-muted'">
+                    <td>
+                        <a class="fw-semibold" th:href="@{/admin/schedules/{id}/edit(id=${s.id})}" th:text="${s.name}">Nom</a>
+                        <div class="small">
+                            <span th:text="${s.type.label()}">Rapport</span> ·
+                            <span th:text="${s.format.label()}">PDF</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div th:text="${s.describe()}">Tous les jours à 08:00</div>
+                        <div class="small text-muted" th:text="'Couvre ' + ${s.frequency.periodDescription()}">la veille</div>
+                    </td>
+                    <td class="small">
+                        <div th:each="r, it : ${s.recipients}" th:if="${it.index < 3}" th:text="${r}">a@b.c</div>
+                        <div th:if="${s.recipients.size() > 3}" class="text-muted"
+                             th:text="'+ ' + ${s.recipients.size() - 3} + ' autre(s)'">+ 2</div>
+                    </td>
+                    <td class="text-nowrap">
+                        <span th:if="${s.enabled}" th:text="${#temporals.format(s.nextRunAtLocal, 'dd/MM/yyyy HH:mm')}">date</span>
+                        <span th:unless="${s.enabled}" class="badge text-bg-secondary">Suspendu</span>
+                    </td>
+                    <td>
+                        <th:block th:if="${s.lastRunAt != null}">
+                            <span class="badge" th:text="${s.lastStatus.label()}"
+                                  th:classappend="${s.lastStatus.name() == 'ENVOYE'} ? 'text-bg-success' : (${s.lastStatus.name() == 'ECHEC'} ? 'text-bg-danger' : 'text-bg-warning')">Envoyé</span>
+                            <span class="small text-nowrap" th:text="${#temporals.format(s.lastRunAtLocal, 'dd/MM HH:mm')}">date</span>
+                            <div class="small text-muted text-break" th:text="${s.lastMessage}">message</div>
+                        </th:block>
+                        <span th:if="${s.lastRunAt == null}" class="text-muted small">Jamais</span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <form class="d-inline" method="post" th:action="@{/admin/schedules/{id}/run(id=${s.id})}"
+                              onsubmit="return confirm('Générer et envoyer ce rapport maintenant ?');">
+                            <button class="btn btn-outline-primary btn-sm" type="submit">Envoyer maintenant</button>
+                        </form>
+                        <form class="d-inline" method="post"
+                              th:action="@{/admin/schedules/{id}/{action}(id=${s.id}, action=${s.enabled} ? 'disable' : 'enable')}">
+                            <button class="btn btn-outline-secondary btn-sm" type="submit"
+                                    th:text="${s.enabled} ? 'Suspendre' : 'Activer'">Suspendre</button>
+                        </form>
+                        <form class="d-inline" method="post" th:action="@{/admin/schedules/{id}/delete(id=${s.id})}"
+                              onsubmit="return confirm('Supprimer cet envoi planifié ?');">
+                            <button class="btn btn-outline-danger btn-sm" type="submit">Supprimer</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <p class="small text-muted mt-3">
+        Un envoi sans donnée (dimanche, fichiers pas encore importés) n’envoie pas d’e-mail : son statut l’indique.
+        Si l’application était arrêtée à l’heure prévue, l’envoi est fait une fois au redémarrage.<br>
+        Les heures sont celles du serveur : <span th:text="${serverTime}">17/12/2026 21:00</span>.
+    </p>
+</main>
+</body>
+</html>

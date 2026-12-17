@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${form.id == null} ? 'Nouvel envoi' : 'Modifier un envoi')}"></head>
+<body class="bg-light">
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<main class="container py-4" style="max-width: 760px">
+    <h1 class="h4 mb-3" th:text="${form.id == null} ? 'Nouvel envoi planifié' : 'Modifier ' + ${form.name}">Envoi</h1>
+
+    <form th:action="@{/admin/schedules}" th:object="${form}" method="post" class="card card-body">
+        <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger">
+            <div th:each="err : ${#fields.globalErrors()}" th:text="${err}">Erreur</div>
+        </div>
+        <input type="hidden" th:field="*{id}">
+
+        <div class="row g-3">
+            <div class="col-12">
+                <label class="form-label" for="name">Nom</label>
+                <input class="form-control" th:field="*{name}" th:errorclass="is-invalid"
+                       placeholder="Ex. Production quotidienne - direction">
+                <div class="invalid-feedback" th:errors="*{name}"></div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="type">Rapport</label>
+                <select class="form-select" th:field="*{type}" th:errorclass="is-invalid">
+                    <option th:each="t : ${reportTypes}" th:value="${t}" th:text="${t.label()}">Rapport</option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{type}"></div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label d-block">Format</label>
+                <div class="form-check form-check-inline" th:each="f : ${formats}">
+                    <input class="form-check-input" type="radio" th:field="*{format}" th:value="${f}">
+                    <label class="form-check-label" th:for="${#ids.prev('format')}" th:text="${f.label()}">PDF</label>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label" for="frequency">Fréquence</label>
+                <select class="form-select" th:field="*{frequency}" th:errorclass="is-invalid">
+                    <option th:each="f : ${frequencies}" th:value="${f}" th:text="${f.label()}"
+                            th:attr="data-period=${f.periodDescription()}">Quotidien</option>
+                </select>
+                <div class="form-text" id="periodHelp"></div>
+            </div>
+            <div class="col-md-4" id="dayOfWeekField">
+                <label class="form-label" for="dayOfWeek">Jour</label>
+                <select class="form-select" th:field="*{dayOfWeek}" th:errorclass="is-invalid">
+                    <option th:each="d : ${weekDays}" th:value="${d.key}" th:text="${d.value}">Lundi</option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{dayOfWeek}"></div>
+            </div>
+            <div class="col-md-4" id="dayOfMonthField">
+                <label class="form-label" for="dayOfMonth">Jour du mois</label>
+                <input class="form-control" type="number" min="1" max="28" th:field="*{dayOfMonth}" th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{dayOfMonth}"></div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="time">Heure</label>
+                <input class="form-control" type="time" th:field="*{time}" th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{time}">Heure invalide</div>
+                <div class="form-text" th:text="'Heure du serveur : ' + ${serverTime}"></div>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label" for="recipients">Destinataires</label>
+                <textarea class="form-control" rows="3" th:field="*{recipients}" th:errorclass="is-invalid"
+                          placeholder="Une adresse par ligne, ou séparées par des virgules"></textarea>
+                <div class="invalid-feedback" th:errors="*{recipients}"></div>
+                <div class="mt-2 small" th:unless="${usersWithEmail.isEmpty()}">
+                    <span class="text-muted">Ajouter :</span>
+                    <button type="button" class="btn btn-link btn-sm p-0 me-2 add-recipient"
+                            th:each="u : ${usersWithEmail}" th:attr="data-email=${u.email}"
+                            th:text="${u.fullName}" th:title="${u.email}">Nom</button>
+                </div>
+            </div>
+
+            <div class="col-12">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" th:field="*{enabled}">
+                    <label class="form-check-label" th:for="${#ids.prev('enabled')}">Actif</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button class="btn btn-primary" type="submit">Enregistrer</button>
+            <a class="btn btn-outline-secondary" th:href="@{/admin/schedules}">Annuler</a>
+        </div>
+    </form>
+</main>
+
+<script>
+    (function () {
+        const frequency = document.getElementById('frequency');
+        const update = () => {
+            const value = frequency.value;
+            document.getElementById('dayOfWeekField').hidden = value !== 'WEEKLY';
+            document.getElementById('dayOfMonthField').hidden = value !== 'MONTHLY';
+            const option = frequency.options[frequency.selectedIndex];
+            document.getElementById('periodHelp').textContent = 'Le rapport couvre ' + option.dataset.period + '.';
+        };
+        frequency.addEventListener('change', update);
+        update();
+
+        const recipients = document.getElementById('recipients');
+        document.querySelectorAll('.add-recipient').forEach(button => button.addEventListener('click', () => {
+            const email = button.dataset.email;
+            const current = recipients.value.split(/[,;\s]+/).filter(Boolean);
+            if (!current.includes(email)) {
+                recipients.value = current.concat(email).join('\n');
+            }
+        }));
+    })();
+</script>
+</body>
+</html>

@@ -66,9 +66,10 @@ public class ReportHistoryService {
     /**
      * Generates a report and adds it to the history.
      *
-     * @throws ReportService.ReportRequestException if the request cannot give a report
+     * @throws ReportService.ReportRequestException if the request cannot give a report (nothing is
+     *         written then, so a calling transaction can go on)
      */
-    @Transactional
+    @Transactional(noRollbackFor = ReportService.ReportRequestException.class)
     public Result generateAndStore(ReportType type, LocalDate from, LocalDate to, ReportFormat format,
                                    String username, String displayName, ReportOrigin origin) {
         GeneratedReport report = reportService.generate(type, from, to, format, displayName);

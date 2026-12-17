@@ -30,3 +30,8 @@ app:
   reports:
     # Back this folder up with the database
     storage-dir: ${APP_REPORTS_DIR:./data/reports}
+  schedules:
+    enabled: ${APP_SCHEDULES_ENABLED:true}
+  mail:
+    from: ${APP_MAIL_FROM:reporting@localhost}
+    base-url: ${APP_BASE_URL:}

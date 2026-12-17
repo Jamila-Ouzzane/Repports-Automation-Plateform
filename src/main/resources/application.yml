@@ -34,6 +34,14 @@ app:
     # Also create demo users manager/manager and employe/employe (dev only)
     demo-users: true
 
+  # Automatic sendings (admin menu "Envois planifiés")
+  schedules:
+    enabled: true          # false = schedules are kept but nothing is sent (e.g. a test copy)
+    poll-interval: PT1M
+  mail:
+    from: reporting@localhost
+    base-url: http://localhost:8080   # link to the history in the emails; empty = no link
+
   # Generated reports are kept here (the database has their description)
   reports:
     storage-dir: ./data/reports

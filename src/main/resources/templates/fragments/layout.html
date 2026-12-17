@@ -23,6 +23,9 @@
             <li class="nav-item" sec:authorize="hasRole('ADMIN')">
                 <a class="nav-link" th:href="@{/admin/users}">Utilisateurs</a>
             </li>
+            <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+                <a class="nav-link" th:href="@{/admin/schedules}">Envois planifiés</a>
+            </li>
         </ul>
         <div class="d-flex align-items-center gap-3">
             <a class="text-white-50 small text-decoration-none" th:href="@{/account/password}"

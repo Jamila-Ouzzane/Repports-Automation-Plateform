@@ -95,6 +95,29 @@ both together.
 
 Both formats are built from the same `ReportContent`, so they always show the same figures.
 
+## Automatic sendings
+
+Administrators set up automatic sendings at `/admin/schedules` (menu **Envois planifiés**): report
+type, format, frequency and time, recipients.
+
+| Frequency | Sent | Covers |
+|---|---|---|
+| Quotidien | every day at the chosen time (08:00 by default) | the day before |
+| Hebdomadaire | on the chosen weekday | the previous week, Monday to Sunday |
+| Mensuel | on the chosen day (1–28) | the previous month |
+
+Each sending generates the report, adds it to the history (tagged *Planifié*) and emails it as an
+attachment, with the headline indicators in the email body. A period without data (a Sunday,
+files not imported yet) sends nothing and the status says so; a failed email keeps the report in
+the history and shows the error. **Envoyer maintenant** sends at once, for testing.
+
+How it works: Spring Mail (`JavaMailSender`, SMTP) for the emails; a `@Scheduled` task checks every
+minute for due sendings, and the next sending time is computed from a cron expression and stored, so
+a sending missed while the application was stopped is done once at the next start. Times are the
+server's: check the time zone shown on the page (set `TZ` or `-Duser.timezone` if needed).
+
+In development the emails go to Mailpit (`docker compose up -d`, then http://localhost:8025).
+
 ## Configuration
 
 | Setting | Meaning |
@@ -104,15 +127,17 @@ Both formats are built from the same `ReportContent`, so they always show the sa
 | `app.import.*` | Field → Excel column name mapping |
 | `app.kpi.achievement-target`, `app.kpi.quality-target` | Targets used to flag lines (0.95, 0.985) |
 | `app.reports.storage-dir` | Folder of the generated report files (`./data/reports`) |
+| `app.schedules.enabled` | `false` keeps the schedules but sends nothing (e.g. a test copy of the data) |
+| `app.mail.from`, `app.mail.base-url` | Sender of the emails; address of the platform for the link in the emails |
 
 Production: `SPRING_PROFILES_ACTIVE=prod`, with `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SMTP_HOST`,
-`SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `APP_ADMIN_PASSWORD`, `APP_REPORTS_DIR` as environment variables (see `application-prod.yml`).
+`SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `APP_ADMIN_PASSWORD`, `APP_REPORTS_DIR`, `APP_MAIL_FROM`, `APP_BASE_URL` as environment variables (see `application-prod.yml`).
 
 ## Structure
 
 ```
 src/main/java/com/automation/reporting/
-├── config/      SecurityConfig (login, access rules)
+├── config/      SecurityConfig (login, access rules), SchedulingConfig (scheduled tasks, clock)
 ├── data/        ProductionRecord, DefectRecord, Shift,
 │                ProductionDataSource (interface) + ExcelDataSource, MockDataSource,
 │                ProductionEntry / DefectEntry (imported rows) + repositories
@@ -125,6 +150,8 @@ src/main/java/com/automation/reporting/
 │                ImportService, ImportBatch (import history)
 ├── kpi/         KpiCalculator (formulas), Figures, KpiReport, Granularity,
 │                KpiThresholds (targets), KpiService
+├── schedule/    ReportSchedule, Frequency (cron + covered period), ScheduleService (save, run due
+│                sendings), SchedulePoller (every minute), ReportMailer (email + attachment)
 ├── report/      ReportType, ReportFormat, ReportContent (format-independent content),
 │                ReportContentBuilder (what each report contains), ChartRenderer,
 │                PdfReportRenderer (JasperReports), ExcelReportRenderer (POI), ReportService
@@ -132,7 +159,7 @@ src/main/java/com/automation/reporting/
 │                InitialUsersLoader (first admin + demo users)
 └── web/         HomeController, DashboardController + DashboardCharts (chart data), LoginController,
                  AccountController, ImportController, ReportController, Formats (number formatting),
-                 admin/UserAdminController
+                 admin/UserAdminController, admin/ScheduleAdminController
 ```
 
 ## Roadmap
@@ -144,6 +171,6 @@ src/main/java/com/automation/reporting/
 - [x] Phase 4: PDF and Excel reports (JasperReports, POI)
 - [x] Phase 5: dashboard (Chart.js)
 - [x] Phase 6: report history
-- [ ] Phase 7: scheduling and email
+- [x] Phase 7: scheduling and email
 - [ ] Phase 8: ERP connector (`Db2DataSource`, read-only) and integration guide
 - [ ] Phase 9: packaging and documentation

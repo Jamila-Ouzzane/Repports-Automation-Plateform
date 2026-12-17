@@ -5,3 +5,5 @@ spring:
 app:
   reports:
     storage-dir: ./target/test-reports
+  schedules:
+    enabled: false
