@@ -35,3 +35,4 @@ build/
 ### App ###
 /data/
 /sample-data/
+.env

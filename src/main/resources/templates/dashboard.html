@@ -166,7 +166,7 @@
     </th:block>
 </main>
 
-<script th:if="${kpi != null and kpi.hasData()}" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script th:if="${kpi != null and kpi.hasData()}" th:src="@{/webjars/chart.js/dist/chart.umd.min.js}"></script>
 <script th:if="${kpi != null and kpi.hasData()}" th:src="@{/js/dashboard.js}"></script>
 <script th:if="${kpi != null and kpi.hasData()}" th:inline="javascript">
     drawDashboard(/*[[${charts}]]*/ {});

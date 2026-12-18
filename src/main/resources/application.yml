@@ -11,8 +11,13 @@ spring:
     password: ""
   jpa:
     hibernate:
-      ddl-auto: update
+      # The schema is created and changed by Flyway (src/main/resources/db/migration);
+      # Hibernate only checks that it matches the entities
+      ddl-auto: validate
     open-in-view: false
+  flyway:
+    # A database created before the migrations existed is taken as version 1
+    baseline-on-migrate: true
   h2:
     console:
       enabled: true          # http://localhost:8080/h2-console
@@ -24,6 +29,18 @@ spring:
     # Mailpit from docker-compose.yml: emails are caught, not sent (http://localhost:8025)
     host: localhost
     port: 1025
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health        # /actuator/health, used by Docker and monitoring
+  endpoint:
+    health:
+      show-details: never
+  health:
+    mail:
+      enabled: false           # a mail server outage must not mark the application as down
 
 app:
   security:

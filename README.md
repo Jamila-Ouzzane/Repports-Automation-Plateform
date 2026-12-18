@@ -1,16 +1,20 @@
 # Plateforme d'automatisation de génération de rapports industriels
 
-Spring Boot web application that imports production data (Excel, later the company ERP),
-calculates KPIs, generates PDF/Excel reports, shows a dashboard and emails reports on a schedule.
+Spring Boot web application that reads production data (imported Excel files or the company ERP),
+calculates KPIs, generates PDF/Excel reports, shows a dashboard, keeps a report history and emails
+reports on a schedule. Users: administrators, managers and employees, each with their own rights.
+
+- How to use it (French, for the users): [docs/guide-utilisateur.md](docs/guide-utilisateur.md)
+- Connecting the ERP (French, for the IT team): [docs/erp-integration.md](docs/erp-integration.md)
 
 > The company's data is confidential: the project runs on **simulated data**.
 > See [docs/data-schema.md](docs/data-schema.md) for the format and how to switch to the real one.
 
 ## Requirements
 
-- Java 21
-- Nothing else: `mvnw` downloads Maven automatically.
-- Optional: Docker, to run PostgreSQL and Mailpit (`docker compose up -d`).
+- Development: Java 21, nothing else (`mvnw` downloads Maven automatically).
+- Deployment: Docker, or Java 21 + PostgreSQL. The application works without internet access
+  (Bootstrap and Chart.js are served by the application itself).
 
 ## Commands
 
@@ -22,6 +26,9 @@ Use `./mvnw` in Git Bash, `.\mvnw.cmd` in PowerShell.
 
 # Start the app on http://localhost:8080
 ./mvnw spring-boot:run
+
+# Build the application jar (target/reporting-0.0.1-SNAPSHOT.jar)
+./mvnw package
 
 # Generate sample Excel files into ./sample-data
 # (all options are optional; by default: last month, seed 42)
@@ -36,7 +43,7 @@ Users are stored in the database. In dev, the first start creates:
 | manager | manager | Responsable | production, qualité |
 | employe | employe | Employé | production |
 
-Administrators manage accounts at `/admin/users`; every user can change their password
+Administrators manage accounts in **Administration › Utilisateurs**; every user can change their password
 by clicking their name in the top bar. Accounts are disabled, never deleted, so the report
 history keeps track of who generated what.
 
@@ -44,11 +51,57 @@ In prod, only the first administrator is created: set `APP_ADMIN_PASSWORD`, or l
 empty and read the generated password in the logs at first start.
 
 Local tools in dev: H2 console at `/h2-console` (JDBC URL `jdbc:h2:file:./data/reporting`, user `sa`),
-Mailpit at http://localhost:8025 when Docker Compose is running.
+Mailpit at http://localhost:8025 after `docker compose up -d mailpit`.
+
+## Deployment
+
+### With Docker Compose
+
+```bash
+# Settings in a .env file next to docker-compose.yml (not committed):
+#   DB_PASSWORD=...  APP_ADMIN_PASSWORD=...  APP_BASE_URL=http://server:8080  TZ=Africa/Casablanca
+docker compose up -d --build
+```
+
+This starts the application (built from the `Dockerfile`, `prod` profile), PostgreSQL and Mailpit.
+For real emails, replace `SMTP_HOST`/`SMTP_PORT` in `docker-compose.yml` with the company SMTP
+server (and add `SMTP_USER`/`SMTP_PASSWORD` if it needs a login). The generated report files are in
+the `reports` volume, the database in `pgdata`.
+
+### Without Docker
+
+1. Create a PostgreSQL database and user.
+2. `./mvnw package`, copy `target/reporting-0.0.1-SNAPSHOT.jar` to the server.
+3. Set the environment variables (table below) and run
+   `java -jar reporting-0.0.1-SNAPSHOT.jar` with `SPRING_PROFILES_ACTIVE=prod`.
+   Run it as a service (systemd, or a Windows service with WinSW / NSSM).
+
+| Variable | Required | Meaning |
+|---|---|---|
+| `SPRING_PROFILES_ACTIVE` | yes | `prod` |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | yes | PostgreSQL, e.g. `jdbc:postgresql://localhost:5432/reporting` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | for emails | Mail server |
+| `APP_ADMIN_USERNAME`, `APP_ADMIN_PASSWORD` | first start | First administrator (empty password: random, written in the logs) |
+| `APP_BASE_URL` | recommended | Address of the platform, for the link in the emails |
+| `APP_MAIL_FROM` | recommended | Sender of the emails |
+| `APP_REPORTS_DIR` | recommended | Folder of the generated reports (default `./data/reports`) |
+| `APP_DATASOURCE_MODE` | no | `excel` (default) or `erp` |
+| `ERP_URL`, `ERP_USER`, `ERP_PASSWORD` | for the ERP | See [docs/erp-integration.md](docs/erp-integration.md) |
+| `APP_SCHEDULES_ENABLED` | no | `false` on a test copy, so that it sends no emails |
+| `TZ` | recommended | Time zone of the scheduled sendings, e.g. `Africa/Casablanca` |
+
+### Database, backups, updates
+
+- The schema is created and updated by **Flyway** (`src/main/resources/db/migration`) at startup;
+  Hibernate only checks it. A change to the entities needs a new `V2__...sql` file.
+- **Back up together** the PostgreSQL database (`pg_dump`) and the report folder
+  (`APP_REPORTS_DIR` / the `reports` volume).
+- Update: stop, replace the jar (or `docker compose up -d --build`), start. Migrations run on their own.
+- `/actuator/health` answers `{"status":"UP"}` for monitoring (no details, no login needed).
 
 ## Importing data
 
-Managers and administrators import files at `/imports` (menu **Imports**):
+Managers and administrators import files in the **Imports** menu:
 
 1. Generate sample files (see Commands), or use a real export.
 2. Choose the file type (Production or Défauts) and the `.xlsx` file.
@@ -97,7 +150,7 @@ Both formats are built from the same `ReportContent`, so they always show the sa
 
 ## Automatic sendings
 
-Administrators set up automatic sendings at `/admin/schedules` (menu **Envois planifiés**): report
+Administrators set up automatic sendings in **Administration › Envois planifiés**: report
 type, format, frequency and time, recipients.
 
 | Frequency | Sent | Covers |
@@ -116,7 +169,7 @@ minute for due sendings, and the next sending time is computed from a cron expre
 a sending missed while the application was stopped is done once at the next start. Times are the
 server's: check the time zone shown on the page (set `TZ` or `-Duser.timezone` if needed).
 
-In development the emails go to Mailpit (`docker compose up -d`, then http://localhost:8025).
+In development the emails go to Mailpit (`docker compose up -d mailpit`, then http://localhost:8025).
 
 ## ERP connection
 
@@ -141,9 +194,8 @@ from the imported Excel files. Step by step guide (in French, for the IT team):
 | `app.schedules.enabled` | `false` keeps the schedules but sends nothing (e.g. a test copy of the data) |
 | `app.mail.from`, `app.mail.base-url` | Sender of the emails; address of the platform for the link in the emails |
 
-Production: `SPRING_PROFILES_ACTIVE=prod`, with `DB_URL`, `DB_USER`, `DB_PASSWORD`, `SMTP_HOST`,
-`SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `APP_ADMIN_PASSWORD`, `APP_REPORTS_DIR`, `APP_MAIL_FROM`, `APP_BASE_URL`, `APP_DATASOURCE_MODE`,
-`ERP_URL`, `ERP_USER`, `ERP_PASSWORD` as environment variables (see `application-prod.yml`).
+In production these settings come from the environment variables listed in **Deployment**
+(see `application-prod.yml`).
 
 ## Structure
 
@@ -174,6 +226,12 @@ src/main/java/com/automation/reporting/
 └── web/         HomeController, DashboardController + DashboardCharts (chart data), LoginController,
                  AccountController, ImportController, ReportController, Formats (number formatting),
                  admin/UserAdminController, admin/ScheduleAdminController, admin/ErpAdminController
+
+src/main/resources/
+├── db/migration/       Flyway migrations (database schema)
+├── reports/            JasperReports templates
+├── templates/          Thymeleaf pages
+└── static/js/          dashboard.js (charts)
 ```
 
 ## Roadmap
@@ -187,4 +245,8 @@ src/main/java/com/automation/reporting/
 - [x] Phase 6: report history
 - [x] Phase 7: scheduling and email
 - [x] Phase 8: ERP connector (`ErpDataSource`, read-only) and integration guide
-- [ ] Phase 9: packaging and documentation
+- [x] Phase 9: packaging (Docker, Flyway, offline assets) and documentation
+
+Possible next steps: anomaly detection on the indicators (the "AI" part of the specification),
+connecting the real Excel export format or the ERP once the company provides access, HTTPS behind a
+reverse proxy, single sign-on with the company directory.

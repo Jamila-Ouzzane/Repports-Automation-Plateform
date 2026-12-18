@@ -1,18 +1,58 @@
-# Local services for testing the prod profile and emails.
-#   docker compose up -d
+# The whole platform with its services:
+#   docker compose up -d --build        then http://localhost:8080
+# Only the mail catcher, for development with ./mvnw spring-boot:run:
+#   docker compose up -d mailpit        then http://localhost:8025
+#
+# Settings are read from a .env file next to this one (not committed), for example:
+#   DB_PASSWORD=...
+#   APP_ADMIN_PASSWORD=...      (empty: a random password is written in the logs at first start)
+#   TZ=Africa/Casablanca        (time zone of the scheduled sendings)
 services:
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/reporting
+      DB_USER: reporting
+      DB_PASSWORD: ${DB_PASSWORD:-reporting}
+      SMTP_HOST: mailpit              # replace with the company SMTP server
+      SMTP_PORT: 1025
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-}
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      APP_MAIL_FROM: ${APP_MAIL_FROM:-reporting@localhost}
+      APP_DATASOURCE_MODE: ${APP_DATASOURCE_MODE:-excel}
+      ERP_URL: ${ERP_URL:-}
+      ERP_USER: ${ERP_USER:-}
+      ERP_PASSWORD: ${ERP_PASSWORD:-}
+      TZ: ${TZ:-UTC}
+    ports:
+      - "8080:8080"
+    volumes:
+      - reports:/app/data
+    restart: unless-stopped
+
   postgres:
     image: postgres:17
     environment:
       POSTGRES_DB: reporting
       POSTGRES_USER: reporting
-      POSTGRES_PASSWORD: reporting   # local only
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-reporting}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reporting -d reporting"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
 
-  # Catches every email sent by the app. Web interface: http://localhost:8025
+  # Catches every email sent by the app, nothing leaves the machine. Web interface: http://localhost:8025
   mailpit:
     image: axllent/mailpit
     ports:
@@ -21,3 +61,4 @@ services:
 
 volumes:
   pgdata:
+  reports:

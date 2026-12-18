@@ -6,9 +6,6 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/reporting}
     username: ${DB_USER:reporting}
     password: ${DB_PASSWORD}
-  jpa:
-    hibernate:
-      ddl-auto: update       # TODO: switch to database migrations (Flyway) before going live
   h2:
     console:
       enabled: false
