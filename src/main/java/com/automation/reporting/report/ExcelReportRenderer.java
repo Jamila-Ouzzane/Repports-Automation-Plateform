@@ -72,7 +72,9 @@ public class ExcelReportRenderer {
     private void writeSection(Sheet sheet, ReportContent content, Section section, Styles styles) {
         int r = writeHeading(sheet, content, section.title(), styles);
         if (section.note() != null) {
-            text(sheet.createRow(r++).createCell(0), section.note(), styles.italic);
+            for (String line : section.note().split("\n")) {
+                text(sheet.createRow(r++).createCell(0), line, styles.italic);
+            }
             r++;
         }
         if (section.table() == null) {

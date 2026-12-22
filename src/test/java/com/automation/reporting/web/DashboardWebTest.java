@@ -67,7 +67,8 @@ class DashboardWebTest {
                 .andExpect(model().attribute("from", TO.minusDays(29)))
                 .andExpect(content().string(containsString("productionChart")))
                 .andExpect(content().string(containsString("paretoChart")))
-                .andExpect(content().string(containsString("drawDashboard(")));
+                .andExpect(content().string(containsString("drawDashboard(")))
+                .andExpect(content().string(containsString("Anomalies détectées")));
     }
 
     @Test
@@ -93,7 +94,9 @@ class DashboardWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("productionChart")))
                 .andExpect(content().string(not(containsString("paretoChart"))))
-                .andExpect(content().string(not(containsString("Taux de qualité"))));
+                .andExpect(content().string(not(containsString("Taux de qualité"))))
+                // Quality anomalies are hidden too
+                .andExpect(content().string(not(containsString("Taux de défaut"))));
     }
 
     @Test

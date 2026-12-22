@@ -54,4 +54,9 @@ public record ReportContent(
 
     public record Series(String name, List<Number> values) {
     }
+
+    /** The section with this title, if the report has one. */
+    public java.util.Optional<Section> section(String title) {
+        return sections.stream().filter(s -> s.title().equals(title)).findFirst();
+    }
 }

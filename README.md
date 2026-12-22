@@ -116,6 +116,14 @@ The validation rules are listed in [docs/data-schema.md](docs/data-schema.md).
 The home page shows the indicators of the last 7 days that have data, and the lines below
 target. Formulas, breakdowns and targets are described in [docs/kpi.md](docs/kpi.md).
 
+## Anomalies
+
+The platform flags the unusual days of each line: a downtime, an output drop or a defect rate
+far from what that line usually does (compared with its previous 20 working days). Each anomaly
+shows the day's value, the usual value, the shift concerned, the main defect type and station when
+relevant, and a suggested action. They appear on the home page, the dashboard, in the reports and
+in the emails. Method and settings: [docs/anomalies.md](docs/anomalies.md).
+
 ## Dashboard
 
 `/dashboard` (menu **Tableau de bord**, all users) shows the indicators of a chosen period
@@ -201,6 +209,7 @@ In production these settings come from the environment variables listed in **Dep
 
 ```
 src/main/java/com/automation/reporting/
+├── anomaly/     AnomalyDetector (method), AnomalyService, Anomaly, Metric, AnomalyProperties
 ├── config/      SecurityConfig (login, access rules), SchedulingConfig (scheduled tasks, clock)
 ├── data/        ProductionRecord, DefectRecord, Shift,
 │                ProductionDataSource (interface) + ExcelDataSource, MockDataSource,
@@ -248,7 +257,8 @@ src/main/resources/
 - [x] Phase 7: scheduling and email
 - [x] Phase 8: ERP connector (`ErpDataSource`, read-only) and integration guide
 - [x] Phase 9: packaging (Docker, Flyway, offline assets) and documentation
+- [x] Phase 10: anomaly detection with suggested actions (`AnomalyService`)
 
-Possible next steps: anomaly detection on the indicators (the "AI" part of the specification),
+Possible next steps: prediction of the next days' output and defects (the rest of the "AI" part),
 connecting the real Excel export format or the ERP once the company provides access, HTTPS behind a
 reverse proxy, single sign-on with the company directory.

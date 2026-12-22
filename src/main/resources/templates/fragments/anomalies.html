@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Severity: icon + label, never colour alone -->
+<span th:fragment="severity(a)" class="status" th:classappend="${a.critical()} ? 'status-bad' : 'status-warn'">
+    <svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 2.5v4M6 9.2v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <span th:text="${a.severity().label()}">Critique</span>
+</span>
+
+<!--
+  Anomalies card.
+  anomalies: the list to show; limit: how many rows at most; showLine: false when the page is about one line;
+  moreLink: where "voir tout" goes (null for none)
+-->
+<div th:fragment="card(anomalies, limit, showLine, moreLink)" class="card mb-3">
+    <div class="card-header">Anomalies détectées
+        <span class="badge badge-soft" th:unless="${anomalies.isEmpty()}" th:text="${anomalies.size()}">3</span>
+        <span class="hint">jours inhabituels par rapport aux 20 jours précédents de la même ligne</span>
+    </div>
+    <div th:if="${anomalies.isEmpty()}" class="card-body text-muted">
+        Aucune anomalie détectée sur la période.
+    </div>
+    <div class="table-responsive" th:unless="${anomalies.isEmpty()}">
+        <table class="table align-middle anomalies">
+            <thead>
+            <tr>
+                <th>Jour</th>
+                <th th:if="${showLine}">Ligne</th>
+                <th>Indicateur</th>
+                <th class="num">Valeur</th>
+                <th class="num">Habituel</th>
+                <th>Niveau</th>
+                <th>Constat et piste d’action</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="a, it : ${anomalies}" th:if="${moreLink == null or it.index < limit}"
+                th:classappend="${it.index >= limit} ? 'more-row d-none'">
+                <td class="text-nowrap" th:text="${a.dayLabel()}">lun. 23/11</td>
+                <td th:if="${showLine}" class="fw-semibold" th:text="${a.line()}">L03</td>
+                <td class="text-nowrap">
+                    <div th:text="${a.metric().label()}">Taux de défaut</div>
+                    <div class="small text-muted" th:if="${a.shift() != null}" th:text="'Équipe ' + ${a.shift()}">Équipe Nuit</div>
+                </td>
+                <td class="num fw-semibold text-nowrap" th:text="${a.valueText()}">2,4 %</td>
+                <td class="num text-muted text-nowrap" th:text="${a.usualText()}">1,1 %</td>
+                <td class="text-nowrap"><span th:replace="~{fragments/anomalies :: severity(${a})}"></span></td>
+                <td class="small">
+                    <div th:text="${a.cause()}">Mauvais sertissage</div>
+                    <div class="text-muted" th:text="${a.recommendation()}">Contrôler le poste…</div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div th:if="${anomalies.size() > limit}" class="card-footer small d-flex align-items-center gap-3">
+        <span class="text-muted" th:text="${limit} + ' plus récentes affichées sur ' + ${anomalies.size()} + '.'"></span>
+        <a th:if="${moreLink != null}" th:href="${moreLink}">Voir sur le tableau de bord</a>
+        <button th:if="${moreLink == null}" type="button" class="btn btn-ghost btn-sm"
+                onclick="this.closest('.card').querySelectorAll('.more-row').forEach(r => r.classList.remove('d-none')); this.closest('.card-footer').remove();"
+                th:text="'Afficher les ' + ${anomalies.size() - limit} + ' autres'">Afficher</button>
+    </div>
+</div>
+
+</body>
+</html>

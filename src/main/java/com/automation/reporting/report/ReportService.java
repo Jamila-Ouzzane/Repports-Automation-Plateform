@@ -1,5 +1,6 @@
 package com.automation.reporting.report;
 
+import com.automation.reporting.anomaly.AnomalyService;
 import com.automation.reporting.kpi.KpiReport;
 import com.automation.reporting.kpi.KpiService;
 import java.time.LocalDate;
@@ -18,10 +19,13 @@ public class ReportService {
     private final ReportContentBuilder contentBuilder;
     private final PdfReportRenderer pdfRenderer;
     private final ExcelReportRenderer excelRenderer;
+    private final AnomalyService anomalyService;
 
     public ReportService(KpiService kpiService, ReportContentBuilder contentBuilder,
-                         PdfReportRenderer pdfRenderer, ExcelReportRenderer excelRenderer) {
+                         PdfReportRenderer pdfRenderer, ExcelReportRenderer excelRenderer,
+                         AnomalyService anomalyService) {
         this.kpiService = kpiService;
+        this.anomalyService = anomalyService;
         this.contentBuilder = contentBuilder;
         this.pdfRenderer = pdfRenderer;
         this.excelRenderer = excelRenderer;
@@ -54,7 +58,8 @@ public class ReportService {
             throw new ReportRequestException("Aucune donnée de production pour cette période.");
         }
 
-        ReportContent content = contentBuilder.build(type, kpi, generatedBy, LocalDateTime.now());
+        ReportContent content = contentBuilder.build(type, kpi, anomalyService.detect(from, to, null),
+                generatedBy, LocalDateTime.now());
         byte[] bytes = switch (format) {
             case PDF -> pdfRenderer.render(content);
             case EXCEL -> excelRenderer.render(content);

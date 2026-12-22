@@ -1,5 +1,7 @@
 package com.automation.reporting.report;
 
+import com.automation.reporting.anomaly.Anomaly;
+import com.automation.reporting.anomaly.AnomalyService;
 import com.automation.reporting.kpi.Figures;
 import com.automation.reporting.kpi.KpiReport;
 import com.automation.reporting.kpi.KpiReport.DefectShare;
@@ -30,6 +32,11 @@ import org.springframework.stereotype.Component;
 public class ReportContentBuilder {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    /** Title of the anomalies section, also used by the email. */
+    public static final String ANOMALY_SECTION = "Anomalies détectées";
+    /** Anomalies whose recommendation is written in the report. */
+    static final int MAX_RECOMMENDATIONS = 5;
+
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm");
 
     private final Formats fmt;
@@ -39,6 +46,12 @@ public class ReportContentBuilder {
     }
 
     public ReportContent build(ReportType type, KpiReport kpi, String generatedBy, LocalDateTime generatedAt) {
+        return build(type, kpi, List.of(), generatedBy, generatedAt);
+    }
+
+    /** @param anomalies anomalies of the period, all families: only those of this report type are kept */
+    public ReportContent build(ReportType type, KpiReport kpi, List<Anomaly> anomalies, String generatedBy,
+                               LocalDateTime generatedAt) {
         String period = kpi.from().equals(kpi.to())
                 ? "Journée du " + kpi.from().format(DATE)
                 : "Période du " + kpi.from().format(DATE) + " au " + kpi.to().format(DATE);
@@ -47,9 +60,11 @@ public class ReportContentBuilder {
 
         return switch (type) {
             case PRODUCTION -> new ReportContent(type, title, kpi.from(), kpi.to(), period, generated,
-                    productionTiles(kpi), productionSections(kpi));
+                    productionTiles(kpi), withAnomalies(productionSections(kpi),
+                            AnomalyService.visible(anomalies, true, false)));
             case QUALITE -> new ReportContent(type, title, kpi.from(), kpi.to(), period, generated,
-                    qualityTiles(kpi), qualitySections(kpi));
+                    qualityTiles(kpi), withAnomalies(qualitySections(kpi),
+                            AnomalyService.visible(anomalies, false, true)));
         };
     }
 
@@ -191,6 +206,40 @@ public class ReportContentBuilder {
                     ppm == null ? null : Math.round(ppm)), !goal.qualityOk(f));
         }).collect(Collectors.toCollection(ArrayList::new));
         return new Table(columns, rows);
+    }
+
+    // ---------------------------------------------------------------- anomalies
+
+    /** The anomalies section goes second, right after the main breakdown. */
+    private List<Section> withAnomalies(List<Section> sections, List<Anomaly> anomalies) {
+        List<Section> result = new ArrayList<>(sections);
+        result.add(Math.min(1, result.size()), anomalySection(anomalies));
+        return result;
+    }
+
+    private Section anomalySection(List<Anomaly> anomalies) {
+        String method = "Chaque jour est comparé aux 20 jours précédents de la même ligne.";
+        if (anomalies.isEmpty()) {
+            return new Section(ANOMALY_SECTION, "Aucune anomalie détectée sur la période. " + method, null, null);
+        }
+        StringBuilder note = new StringBuilder(method).append(" Pistes d’action :");
+        anomalies.stream().limit(MAX_RECOMMENDATIONS).forEach(a -> note.append("\n• ")
+                .append(a.date().format(DATE)).append(" ").append(a.line()).append(" – ")
+                .append(a.cause()).append(". ").append(a.recommendation()));
+        if (anomalies.size() > MAX_RECOMMENDATIONS) {
+            note.append("\n(").append(anomalies.size() - MAX_RECOMMENDATIONS).append(" autres anomalies dans le tableau.)");
+        }
+        List<Column> columns = List.of(
+                new Column("Jour · ligne · équipe", CellKind.TEXT),
+                new Column("Indicateur", CellKind.TEXT),
+                new Column("Valeur", CellKind.TEXT),
+                new Column("Habituel", CellKind.TEXT),
+                new Column("Niveau", CellKind.TEXT));
+        List<Row> rows = anomalies.stream().map(a -> new Row(Arrays.<Object>asList(
+                a.date().format(DATE) + " · " + a.line() + (a.shift() == null ? "" : " · " + a.shift()),
+                a.metric().label(), a.valueText(), a.usualText(), a.severity().label()), a.critical()))
+                .collect(Collectors.toCollection(ArrayList::new));
+        return new Section(ANOMALY_SECTION, note.toString(), null, new Table(columns, rows));
     }
 
     // ---------------------------------------------------------------- helpers

@@ -109,6 +109,8 @@ a:hover { text-decoration: underline; }
 }
 .status-good { background: var(--app-good-soft); color: var(--app-good); }
 .status-bad { background: var(--app-bad-soft); color: var(--app-bad); }
+.status-warn { background: #fff4dc; color: #8a5a00; }
+.table.anomalies td:last-child { min-width: 280px; }
 .status svg { width: 12px; height: 12px; }
 .val-bad { color: var(--app-bad) !important; font-weight: 600; }
 

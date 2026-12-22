@@ -26,7 +26,8 @@ l’administrateur. Pour changer son mot de passe : cliquer sur son nom en haut 
 ## Accueil
 
 Résumé des **7 derniers jours de données** : production, réalisation par rapport à l’objectif,
-disponibilité, taux de qualité, défauts, et la liste des **lignes à surveiller** (sous l’objectif).
+disponibilité, taux de qualité, défauts, les **anomalies** de ces jours et la liste des **lignes à surveiller**
+(sous l’objectif).
 
 ## Tableau de bord
 
@@ -49,6 +50,24 @@ Menu **Tableau de bord**.
 | Taux de qualité | (production − défauts) ÷ production |
 | PPM | défauts ÷ production × 1 000 000 |
 | Pareto | types de défauts du plus fréquent au moins fréquent, avec le cumul en % |
+
+## Anomalies
+
+La plateforme signale les **jours inhabituels** de chaque ligne, en les comparant aux 20 jours de
+travail précédents **de la même ligne** :
+
+- **Temps d’arrêt** nettement plus long que d’habitude (panne) ;
+- **Réalisation** nettement plus basse sans arrêt anormal (cadence) ;
+- **Taux de défaut** nettement plus haut (incident qualité).
+
+Pour chaque anomalie : la valeur du jour, la valeur habituelle, l’équipe concernée, le constat
+(par exemple le type de défaut principal et son poste) et une **piste d’action**. Le niveau
+**Critique** indique un écart très fort, **À surveiller** un écart net.
+
+Les anomalies sont sur l’accueil (7 derniers jours), sur le tableau de bord (période choisie),
+dans les rapports (section *Anomalies détectées*) et dans les e-mails. Chacun ne voit que les
+anomalies des rapports auxquels il a accès. Les pistes d’action sont des points de départ :
+elles ne remplacent pas l’analyse sur la ligne.
 
 ## Rapports
 

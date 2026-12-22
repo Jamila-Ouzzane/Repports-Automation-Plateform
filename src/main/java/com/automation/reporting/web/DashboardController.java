@@ -1,5 +1,6 @@
 package com.automation.reporting.web;
 
+import com.automation.reporting.anomaly.AnomalyService;
 import com.automation.reporting.kpi.Granularity;
 import com.automation.reporting.kpi.KpiReport;
 import com.automation.reporting.kpi.KpiService;
@@ -31,10 +32,12 @@ public class DashboardController {
 
     private final KpiService kpiService;
     private final UserService userService;
+    private final AnomalyService anomalyService;
 
-    public DashboardController(KpiService kpiService, UserService userService) {
+    public DashboardController(KpiService kpiService, UserService userService, AnomalyService anomalyService) {
         this.kpiService = kpiService;
         this.userService = userService;
+        this.anomalyService = anomalyService;
     }
 
     @GetMapping("/dashboard")
@@ -76,6 +79,8 @@ public class DashboardController {
         model.addAttribute("latest", latest.get());
         model.addAttribute("presets", presets(latest.get()));
         model.addAttribute("charts", DashboardCharts.of(kpi));
+        model.addAttribute("anomalies", AnomalyService.visible(anomalyService.detect(start, end, selectedLine),
+                showProduction, showQuality));
         return "dashboard";
     }
 

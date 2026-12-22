@@ -3,6 +3,8 @@ package com.automation.reporting.report;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.automation.reporting.anomaly.AnomalyProperties;
+import com.automation.reporting.anomaly.AnomalyService;
 import com.automation.reporting.data.DefectRecord;
 import com.automation.reporting.data.MockDataSource;
 import com.automation.reporting.data.ProductionDataSource;
@@ -38,7 +40,25 @@ class ReportServiceTest {
     private static ReportService service(ProductionDataSource dataSource) {
         Formats fmt = new Formats();
         return new ReportService(new KpiService(dataSource, THRESHOLDS), new ReportContentBuilder(fmt),
-                new PdfReportRenderer(fmt), new ExcelReportRenderer());
+                new PdfReportRenderer(fmt), new ExcelReportRenderer(),
+                new AnomalyService(dataSource, AnomalyProperties.defaults()));
+    }
+
+    @Test
+    void bothReportsListTheAnomaliesOfTheirOwnFamily() {
+        GeneratedReport production = SERVICE.generate(ReportType.PRODUCTION, FROM, TO, ReportFormat.EXCEL, "Responsable démo");
+        GeneratedReport quality = SERVICE.generate(ReportType.QUALITE, FROM, TO, ReportFormat.EXCEL, "Responsable démo");
+
+        var productionSection = production.content().section(ReportContentBuilder.ANOMALY_SECTION).orElseThrow();
+        var qualitySection = quality.content().section(ReportContentBuilder.ANOMALY_SECTION).orElseThrow();
+        // Second section, right after the main breakdown
+        assertThat(production.content().sections().get(1)).isSameAs(productionSection);
+        // The simulated month has breakdowns and quality incidents
+        assertThat(productionSection.table().rows()).isNotEmpty()
+                .allSatisfy(r -> assertThat(r.values().get(1)).isIn("Réalisation / objectif", "Temps d’arrêt"));
+        assertThat(qualitySection.table().rows()).isNotEmpty()
+                .allSatisfy(r -> assertThat(r.values().get(1)).isEqualTo("Taux de défaut"));
+        assertThat(qualitySection.note()).contains("Pistes d’action", "Contrôler le poste");
     }
 
     @Test
@@ -77,7 +97,7 @@ class ReportServiceTest {
         try (Workbook wb = WorkbookFactory.create(new ByteArrayInputStream(report.bytes()))) {
             List<String> names = new ArrayList<>();
             wb.forEach(sheet -> names.add(sheet.getSheetName()));
-            assertThat(names).containsExactly("Synthèse", "Production par ligne", "Évolution par jour",
+            assertThat(names).containsExactly("Synthèse", "Production par ligne", "Anomalies détectées", "Évolution par jour",
                     "Production par équipe", "Production par projet");
 
             // Lines table: header on row 7 (after title, note), 8 lines, numbers stored as numbers

@@ -69,6 +69,8 @@
                 <span th:text="${@fmt.num(kpi.defectDetailTotal())}"></span> dans le fichier des défauts.
             </div>
 
+            <div th:replace="~{fragments/anomalies :: card(${anomalies}, 6, ${line == null}, null)}"></div>
+
             <div class="row g-3 mb-3" th:if="${showProduction}">
                 <div class="col-lg-8">
                     <div class="card card-body h-100">

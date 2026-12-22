@@ -1,5 +1,7 @@
 package com.automation.reporting.web;
 
+import com.automation.reporting.anomaly.AnomalyService;
+import com.automation.reporting.kpi.KpiReport;
 import com.automation.reporting.kpi.KpiService;
 import com.automation.reporting.report.ReportType;
 import com.automation.reporting.user.AppUser;
@@ -19,22 +21,31 @@ public class HomeController {
 
     private final KpiService kpiService;
     private final UserService userService;
+    private final AnomalyService anomalyService;
     private final String mode;
 
-    public HomeController(KpiService kpiService, UserService userService,
+    public HomeController(KpiService kpiService, UserService userService, AnomalyService anomalyService,
                           @Value("${app.datasource.mode}") String mode) {
         this.kpiService = kpiService;
         this.userService = userService;
+        this.anomalyService = anomalyService;
         this.mode = mode;
     }
 
     @GetMapping("/")
     public String home(Model model, Principal principal) {
         AppUser user = userService.getByUsername(principal.getName());
-        model.addAttribute("showProduction", user.canView(ReportType.PRODUCTION));
-        model.addAttribute("showQuality", user.canView(ReportType.QUALITE));
+        boolean showProduction = user.canView(ReportType.PRODUCTION);
+        boolean showQuality = user.canView(ReportType.QUALITE);
+        model.addAttribute("showProduction", showProduction);
+        model.addAttribute("showQuality", showQuality);
         model.addAttribute("mode", mode);
-        model.addAttribute("kpi", kpiService.latestDays(7).orElse(null));
+        KpiReport kpi = kpiService.latestDays(7).orElse(null);
+        model.addAttribute("kpi", kpi);
+        if (kpi != null) {
+            model.addAttribute("anomalies", AnomalyService.visible(anomalyService.detect(kpi.from(), kpi.to(), null),
+                    showProduction, showQuality));
+        }
         return "index";
     }
 }
