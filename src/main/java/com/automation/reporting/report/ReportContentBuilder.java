@@ -2,6 +2,8 @@ package com.automation.reporting.report;
 
 import com.automation.reporting.anomaly.Anomaly;
 import com.automation.reporting.anomaly.AnomalyService;
+import com.automation.reporting.forecast.ForecastService;
+import com.automation.reporting.forecast.Trend;
 import com.automation.reporting.kpi.Figures;
 import com.automation.reporting.kpi.KpiReport;
 import com.automation.reporting.kpi.KpiReport.DefectShare;
@@ -34,6 +36,8 @@ public class ReportContentBuilder {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     /** Title of the anomalies section, also used by the email. */
     public static final String ANOMALY_SECTION = "Anomalies détectées";
+    /** Title of the forecasts section, also used by the email. */
+    public static final String FORECAST_SECTION = "Prévisions";
     /** Anomalies whose recommendation is written in the report. */
     static final int MAX_RECOMMENDATIONS = 5;
 
@@ -46,12 +50,16 @@ public class ReportContentBuilder {
     }
 
     public ReportContent build(ReportType type, KpiReport kpi, String generatedBy, LocalDateTime generatedAt) {
-        return build(type, kpi, List.of(), generatedBy, generatedAt);
+        return build(type, kpi, List.of(), null, generatedBy, generatedAt);
     }
 
-    /** @param anomalies anomalies of the period, all families: only those of this report type are kept */
-    public ReportContent build(ReportType type, KpiReport kpi, List<Anomaly> anomalies, String generatedBy,
-                               LocalDateTime generatedAt) {
+    /**
+     * @param anomalies anomalies of the period, all families: only those of this report type are kept
+     * @param forecasts forecasts from the end of the period, all families; null when the period does not end
+     *                  on the last day with data (no forecast section then)
+     */
+    public ReportContent build(ReportType type, KpiReport kpi, List<Anomaly> anomalies, List<Trend> forecasts,
+                               String generatedBy, LocalDateTime generatedAt) {
         String period = kpi.from().equals(kpi.to())
                 ? "Journée du " + kpi.from().format(DATE)
                 : "Période du " + kpi.from().format(DATE) + " au " + kpi.to().format(DATE);
@@ -60,11 +68,13 @@ public class ReportContentBuilder {
 
         return switch (type) {
             case PRODUCTION -> new ReportContent(type, title, kpi.from(), kpi.to(), period, generated,
-                    productionTiles(kpi), withAnomalies(productionSections(kpi),
-                            AnomalyService.visible(anomalies, true, false)));
+                    productionTiles(kpi), withAnalysis(productionSections(kpi),
+                            AnomalyService.visible(anomalies, true, false),
+                            forecasts == null ? null : ForecastService.visible(forecasts, true, false)));
             case QUALITE -> new ReportContent(type, title, kpi.from(), kpi.to(), period, generated,
-                    qualityTiles(kpi), withAnomalies(qualitySections(kpi),
-                            AnomalyService.visible(anomalies, false, true)));
+                    qualityTiles(kpi), withAnalysis(qualitySections(kpi),
+                            AnomalyService.visible(anomalies, false, true),
+                            forecasts == null ? null : ForecastService.visible(forecasts, false, true)));
         };
     }
 
@@ -210,11 +220,38 @@ public class ReportContentBuilder {
 
     // ---------------------------------------------------------------- anomalies
 
-    /** The anomalies section goes second, right after the main breakdown. */
-    private List<Section> withAnomalies(List<Section> sections, List<Anomaly> anomalies) {
+    /** The anomalies, then the forecasts, go right after the main breakdown. */
+    private List<Section> withAnalysis(List<Section> sections, List<Anomaly> anomalies, List<Trend> forecasts) {
         List<Section> result = new ArrayList<>(sections);
-        result.add(Math.min(1, result.size()), anomalySection(anomalies));
+        int at = Math.min(1, result.size());
+        result.add(at, anomalySection(anomalies));
+        if (forecasts != null) {
+            result.add(at + 1, forecastSection(forecasts));
+        }
         return result;
+    }
+
+    private Section forecastSection(List<Trend> trends) {
+        String method = "Tendance des 15 derniers jours ouvrés de chaque ligne, prolongée sur les 5 prochains : "
+                        + "elle se vérifie si rien ne change.";
+        if (trends.isEmpty()) {
+            return new Section(FORECAST_SECTION, "Aucune dégradation prévue. " + method, null, null);
+        }
+        StringBuilder note = new StringBuilder(method).append(" Actions préventives :");
+        trends.stream().limit(MAX_RECOMMENDATIONS).forEach(t -> note.append("\n• ").append(t.line()).append(" – ")
+                .append(t.cause()).append(". ").append(t.recommendation()));
+        List<Column> columns = List.of(
+                new Column("Ligne · indicateur", CellKind.TEXT),
+                new Column("Tendance", CellKind.TEXT),
+                new Column("Actuel", CellKind.TEXT),
+                new Column("Dans 5 jours", CellKind.TEXT),
+                new Column("Seuil", CellKind.TEXT),
+                new Column("Statut", CellKind.TEXT));
+        List<Row> rows = trends.stream().map(t -> new Row(Arrays.<Object>asList(
+                t.line() + " · " + t.metric().label(), t.perDayText(), t.currentText(), t.forecastText(),
+                t.limitText(), t.status().label() + (t.crossing() == null ? "" : " (" + t.crossingText() + ")")),
+                t.threatened())).collect(Collectors.toCollection(ArrayList::new));
+        return new Section(FORECAST_SECTION, note.toString(), null, new Table(columns, rows));
     }
 
     private Section anomalySection(List<Anomaly> anomalies) {

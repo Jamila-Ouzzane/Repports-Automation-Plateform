@@ -37,6 +37,7 @@
             <span th:text="${kpi.defectDetailTotal()}"></span> dans le fichier des défauts.
         </div>
 
+        <div th:replace="~{fragments/forecasts :: card(${forecasts}, ${horizon}, false, 4, @{/dashboard})}"></div>
         <div th:replace="~{fragments/anomalies :: card(${anomalies}, 5, true, @{/dashboard(from=${kpi.from()}, to=${kpi.to()})})}"></div>
 
         <div class="row g-3">

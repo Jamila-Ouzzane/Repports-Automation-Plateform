@@ -70,6 +70,9 @@
             </div>
 
             <div th:replace="~{fragments/anomalies :: card(${anomalies}, 6, ${line == null}, null)}"></div>
+            <th:block th:if="${forecasts != null}">
+                <div th:replace="~{fragments/forecasts :: card(${forecasts}, ${horizon}, true, 8, null)}"></div>
+            </th:block>
 
             <div class="row g-3 mb-3" th:if="${showProduction}">
                 <div class="col-lg-8">
@@ -176,6 +179,7 @@
 <script th:if="${kpi != null and kpi.hasData()}" th:src="@{/js/dashboard.js}"></script>
 <script th:if="${kpi != null and kpi.hasData()}" th:inline="javascript">
     drawDashboard(/*[[${charts}]]*/ {});
+    drawForecasts(/*[[${forecastCharts}]]*/ []);
 </script>
 </body>
 </html>

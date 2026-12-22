@@ -124,6 +124,15 @@ shows the day's value, the usual value, the shift concerned, the main defect typ
 relevant, and a suggested action. They appear on the home page, the dashboard, in the reports and
 in the emails. Method and settings: [docs/anomalies.md](docs/anomalies.md).
 
+## Forecasts
+
+The platform extends each line's trend of the last 15 working days over the next 5: when the
+achievement is falling or the defect rate rising significantly, it shows the expected level, the
+day the target would be crossed, the likely cause (rising downtime, the defect type and station
+that increase) and a preventive action. They appear on the home page, the dashboard (with a small
+chart per line), in the reports that end on the last day of data and in the emails. Method,
+settings and measured false alerts: [docs/forecasts.md](docs/forecasts.md).
+
 ## Dashboard
 
 `/dashboard` (menu **Tableau de bord**, all users) shows the indicators of a chosen period
@@ -210,6 +219,7 @@ In production these settings come from the environment variables listed in **Dep
 ```
 src/main/java/com/automation/reporting/
 ├── anomaly/     AnomalyDetector (method), AnomalyService, Anomaly, Metric, AnomalyProperties
+├── forecast/    Forecaster (trend method), ForecastService, Trend, ForecastProperties
 ├── config/      SecurityConfig (login, access rules), SchedulingConfig (scheduled tasks, clock)
 ├── data/        ProductionRecord, DefectRecord, Shift,
 │                ProductionDataSource (interface) + ExcelDataSource, MockDataSource,
@@ -232,7 +242,7 @@ src/main/java/com/automation/reporting/
 │                PdfReportRenderer (JasperReports), ExcelReportRenderer (POI), ReportService
 ├── user/        AppUser, Role, UserService, DatabaseUserDetailsService,
 │                InitialUsersLoader (first admin + demo users)
-└── web/         HomeController, DashboardController + DashboardCharts (chart data), LoginController,
+└── web/         HomeController, DashboardController + DashboardCharts + ForecastCharts (chart data), LoginController,
                  AccountController, ImportController, ReportController, Formats (number formatting),
                  NavigationAdvice (active menu), admin/UserAdminController, admin/ScheduleAdminController,
                  admin/ErpAdminController
@@ -258,7 +268,7 @@ src/main/resources/
 - [x] Phase 8: ERP connector (`ErpDataSource`, read-only) and integration guide
 - [x] Phase 9: packaging (Docker, Flyway, offline assets) and documentation
 - [x] Phase 10: anomaly detection with suggested actions (`AnomalyService`)
+- [x] Phase 11: forecasts of the next days with preventive actions (`ForecastService`)
 
-Possible next steps: prediction of the next days' output and defects (the rest of the "AI" part),
-connecting the real Excel export format or the ERP once the company provides access, HTTPS behind a
+Possible next steps: connecting the real Excel export format or the ERP once the company provides access, HTTPS behind a
 reverse proxy, single sign-on with the company directory.

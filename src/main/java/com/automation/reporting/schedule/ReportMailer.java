@@ -62,6 +62,11 @@ public class ReportMailer {
             text.append('\n').append(anomalySummary(anomalies)).append('\n');
             anomalies.stream().limit(MAX_ANOMALIES).forEach(a -> text.append("- ").append(a).append('\n'));
         }
+        List<String> forecasts = forecastLines(content);
+        if (!forecasts.isEmpty()) {
+            text.append("\nPrévisions :\n");
+            forecasts.forEach(f -> text.append("- ").append(f).append('\n'));
+        }
         text.append("\nCe message est envoyé automatiquement par la plateforme de reporting.");
         if (!properties.baseUrl().isBlank()) {
             text.append("\nHistorique des rapports : ").append(historyUrl());
@@ -93,6 +98,12 @@ public class ReportMailer {
                 html.append("</ul>");
             }
         }
+        List<String> forecasts = forecastLines(content);
+        if (!forecasts.isEmpty()) {
+            html.append("<p><b>Prévisions :</b></p><ul>");
+            forecasts.forEach(f -> html.append("<li>").append(esc(f)).append("</li>"));
+            html.append("</ul>");
+        }
         html
                 .append("<p style=\"color:#6b7280;font-size:12px\">Ce message est envoyé automatiquement par la plateforme de reporting.");
         if (!properties.baseUrl().isBlank()) {
@@ -112,6 +123,17 @@ public class ReportMailer {
                     List<Object> v = row.values();
                     return v.get(0) + " : " + v.get(1) + " " + v.get(2) + " (habituel " + v.get(3) + "), " + v.get(4);
                 }).toList()).orElse(null);
+    }
+
+    /** One line per line whose target is threatened, e.g. "Prévision L07 · Taux de défaut : 1,64 % dans 5 jours, Cible menacée (jeu. 03/12)". */
+    private static List<String> forecastLines(ReportContent content) {
+        return content.section(ReportContentBuilder.FORECAST_SECTION)
+                .filter(section -> section.table() != null)
+                .map(section -> section.table().rows().stream().filter(ReportContent.Row::alert).map(row -> {
+                    List<Object> v = row.values();
+                    return "Prévision " + v.get(0) + " : " + v.get(3) + " dans 5 jours, " + v.get(5);
+                }).toList())
+                .orElse(List.of());
     }
 
     private static String anomalySummary(List<String> anomalies) {

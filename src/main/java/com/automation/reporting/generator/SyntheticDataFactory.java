@@ -21,7 +21,10 @@ import java.util.Random;
  *   <li>downtime reduces output: 0–30 min per shift, and about 3% of shifts have a
  *       major breakdown (60–180 min);</li>
  *   <li>defect rate around 1.0–1.3% (1.9% on L05), with about 2% of shifts having a
- *       quality incident (4–6%).</li>
+ *       quality incident (4–6%);</li>
+ *   <li>wear between maintenance stops, for the forecasts to find: on L07 the crimping tools wear
+ *       over a 35-day cycle (defect rate from 0.5 % up to 2.1 %, then back), and L01 slows
+ *       down over a 28-day cycle (output up to −9 %).</li>
  * </ul>
  * Each day uses its own random generator derived from the seed, so a given day
  * always gets the same values, whatever date range is requested.
@@ -43,6 +46,17 @@ public class SyntheticDataFactory {
     private record DefectType(String name, String station, int weight) {
     }
 
+    /** Gradual drift between two maintenance stops: 0 just after maintenance, {@code max} just before the next. */
+    private record Wear(String line, int cycleDays, double max) {
+        double at(LocalDate day) {
+            return max * Math.floorMod(day.toEpochDay(), cycleDays) / (cycleDays - 1);
+        }
+    }
+
+    /** Extra defect rate (L07, crimping tools) and output loss (L01). */
+    private static final Wear DEFECT_WEAR = new Wear("L07", 35, 0.016);
+    private static final Wear SPEED_WEAR = new Wear("L01", 28, 0.09);
+
     static final int SHIFT_MINUTES = 480;
 
     private static final List<LineSetup> LINES = List.of(
@@ -54,7 +68,8 @@ public class SyntheticDataFactory {
             // Weaker line on quality: complex harness, more crimping defects
             new LineSetup("L05", "PRJ-CHARLIE", List.of("HRN-30101", "HRN-30102"), 380, 1.02, 0.019),
             new LineSetup("L06", "PRJ-CHARLIE", List.of("HRN-30110"), 390, 1.03, 0.012),
-            new LineSetup("L07", "PRJ-DELTA", List.of("HRN-40500", "HRN-40501"), 470, 1.02, 0.013),
+            // Crimping tools wear between maintenance stops (DEFECT_WEAR): good just after, poor just before
+            new LineSetup("L07", "PRJ-DELTA", List.of("HRN-40500", "HRN-40501"), 470, 1.02, 0.005),
             new LineSetup("L08", "PRJ-DELTA", List.of("HRN-40510", "HRN-40512"), 450, 1.04, 0.011));
 
     private static final List<DefectType> DEFECT_TYPES = List.of(
@@ -107,6 +122,9 @@ public class SyntheticDataFactory {
         if (shift == Shift.NUIT) {
             efficiency -= 0.03;
         }
+        if (setup.line().equals(SPEED_WEAR.line())) {
+            efficiency -= SPEED_WEAR.at(day);
+        }
         efficiency = Math.clamp(efficiency, 0.75, 1.05);
         double availableRatio = (SHIFT_MINUTES - downtime) / (double) SHIFT_MINUTES;
         int produced = (int) Math.round(target * efficiency * availableRatio);
@@ -114,7 +132,8 @@ public class SyntheticDataFactory {
         boolean qualityIncident = rnd.nextDouble() < 0.02;
         double defectRate = qualityIncident
                 ? 0.04 + rnd.nextDouble() * 0.02
-                : Math.max(0, setup.defectRate() + rnd.nextGaussian() * 0.004);
+                : Math.max(0, setup.defectRate() + rnd.nextGaussian() * 0.004
+                              + (setup.line().equals(DEFECT_WEAR.line()) ? DEFECT_WEAR.at(day) : 0));
         int defects = (int) Math.round(produced * defectRate);
 
         return new ProductionRecord(day, shift, setup.line(), setup.project(), reference,
@@ -123,7 +142,12 @@ public class SyntheticDataFactory {
 
     private List<DefectRecord> splitDefects(ProductionRecord record, Random rnd) {
         int[] counts = new int[DEFECT_TYPES.size()];
-        for (int i = 0; i < record.qtyDefects(); i++) {
+        // Defects due to worn crimping tools are crimping defects (first type)
+        int wear = record.line().equals(DEFECT_WEAR.line())
+                ? (int) Math.min(record.qtyDefects(), Math.round(record.qtyProduced() * DEFECT_WEAR.at(record.date())))
+                : 0;
+        counts[0] += wear;
+        for (int i = wear; i < record.qtyDefects(); i++) {
             counts[pickDefectType(rnd)]++;
         }
         List<DefectRecord> result = new ArrayList<>();

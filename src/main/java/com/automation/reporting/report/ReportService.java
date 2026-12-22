@@ -1,6 +1,9 @@
 package com.automation.reporting.report;
 
 import com.automation.reporting.anomaly.AnomalyService;
+import com.automation.reporting.forecast.ForecastService;
+import com.automation.reporting.forecast.Trend;
+import java.util.List;
 import com.automation.reporting.kpi.KpiReport;
 import com.automation.reporting.kpi.KpiService;
 import java.time.LocalDate;
@@ -20,10 +23,12 @@ public class ReportService {
     private final PdfReportRenderer pdfRenderer;
     private final ExcelReportRenderer excelRenderer;
     private final AnomalyService anomalyService;
+    private final ForecastService forecastService;
 
     public ReportService(KpiService kpiService, ReportContentBuilder contentBuilder,
                          PdfReportRenderer pdfRenderer, ExcelReportRenderer excelRenderer,
-                         AnomalyService anomalyService) {
+                         AnomalyService anomalyService, ForecastService forecastService) {
+        this.forecastService = forecastService;
         this.kpiService = kpiService;
         this.anomalyService = anomalyService;
         this.contentBuilder = contentBuilder;
@@ -58,7 +63,10 @@ public class ReportService {
             throw new ReportRequestException("Aucune donnée de production pour cette période.");
         }
 
-        ReportContent content = contentBuilder.build(type, kpi, anomalyService.detect(from, to, null),
+        // Forecasts start after the last day with data: only in a report that ends there
+        List<Trend> forecasts = kpiService.latestDate().filter(to::equals).isPresent()
+                ? forecastService.forecast(null) : null;
+        ReportContent content = contentBuilder.build(type, kpi, anomalyService.detect(from, to, null), forecasts,
                 generatedBy, LocalDateTime.now());
         byte[] bytes = switch (format) {
             case PDF -> pdfRenderer.render(content);

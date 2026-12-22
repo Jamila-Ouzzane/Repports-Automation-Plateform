@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.automation.reporting.anomaly.AnomalyProperties;
 import com.automation.reporting.anomaly.AnomalyService;
 import com.automation.reporting.data.DefectRecord;
+import com.automation.reporting.forecast.ForecastProperties;
+import com.automation.reporting.forecast.ForecastService;
 import com.automation.reporting.data.MockDataSource;
 import com.automation.reporting.data.ProductionDataSource;
 import com.automation.reporting.data.ProductionRecord;
@@ -41,7 +43,8 @@ class ReportServiceTest {
         Formats fmt = new Formats();
         return new ReportService(new KpiService(dataSource, THRESHOLDS), new ReportContentBuilder(fmt),
                 new PdfReportRenderer(fmt), new ExcelReportRenderer(),
-                new AnomalyService(dataSource, AnomalyProperties.defaults()));
+                new AnomalyService(dataSource, AnomalyProperties.defaults()),
+                new ForecastService(dataSource, THRESHOLDS, ForecastProperties.defaults()));
     }
 
     @Test
@@ -59,6 +62,21 @@ class ReportServiceTest {
         assertThat(qualitySection.table().rows()).isNotEmpty()
                 .allSatisfy(r -> assertThat(r.values().get(1)).isEqualTo("Taux de défaut"));
         assertThat(qualitySection.note()).contains("Pistes d’action", "Contrôler le poste");
+    }
+
+    @Test
+    void forecastsOnlyInAReportEndingOnTheLastDayWithData() {
+        LocalDate latest = LocalDate.now().minusDays(1);   // the mock source has data up to yesterday
+        GeneratedReport recent = SERVICE.generate(ReportType.QUALITE, latest.minusDays(29), latest, ReportFormat.EXCEL, "Admin");
+        GeneratedReport past = SERVICE.generate(ReportType.QUALITE, FROM, TO, ReportFormat.EXCEL, "Admin");
+
+        var forecasts = recent.content().section(ReportContentBuilder.FORECAST_SECTION).orElseThrow();
+        assertThat(recent.content().sections().get(2)).isSameAs(forecasts);
+        assertThat(forecasts.note()).contains("prochains");
+        if (forecasts.table() != null) {
+            assertThat(forecasts.table().rows()).allSatisfy(r -> assertThat((String) r.values().getFirst()).contains("Taux de défaut"));
+        }
+        assertThat(past.content().section(ReportContentBuilder.FORECAST_SECTION)).isEmpty();
     }
 
     @Test

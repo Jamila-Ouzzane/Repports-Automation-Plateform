@@ -111,6 +111,8 @@ a:hover { text-decoration: underline; }
 .status-bad { background: var(--app-bad-soft); color: var(--app-bad); }
 .status-warn { background: #fff4dc; color: #8a5a00; }
 .table.anomalies td:last-child { min-width: 280px; }
+.spark-cell { width: 170px; min-width: 150px; }
+.spark-cell canvas { width: 100% !important; height: 44px !important; }
 .status svg { width: 12px; height: 12px; }
 .val-bad { color: var(--app-bad) !important; font-weight: 600; }
 

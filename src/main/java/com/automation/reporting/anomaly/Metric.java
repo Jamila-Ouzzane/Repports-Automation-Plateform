@@ -46,7 +46,7 @@ public enum Metric {
         return family;
     }
 
-    boolean higherIsWorse() {
+    public boolean higherIsWorse() {
         return higherIsWorse;
     }
 
@@ -59,7 +59,7 @@ public enum Metric {
     }
 
     /** The value for a group of rows, or null when it cannot be computed. */
-    Double value(Figures f) {
+    public Double value(Figures f) {
         return switch (this) {
             case ACHIEVEMENT -> f.achievementRate();
             case DOWNTIME -> (double) f.downtimeMin();

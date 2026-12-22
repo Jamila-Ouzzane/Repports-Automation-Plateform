@@ -1,6 +1,9 @@
 package com.automation.reporting.web;
 
 import com.automation.reporting.anomaly.AnomalyService;
+import com.automation.reporting.forecast.ForecastService;
+import com.automation.reporting.forecast.Trend;
+import java.util.List;
 import com.automation.reporting.kpi.Granularity;
 import com.automation.reporting.kpi.KpiReport;
 import com.automation.reporting.kpi.KpiService;
@@ -29,12 +32,17 @@ public class DashboardController {
 
     /** Longest period shown at once. */
     static final int MAX_DAYS = 366;
+    /** Forecast rows (with their chart) shown on the dashboard. */
+    static final int FORECAST_ROWS = 8;
 
     private final KpiService kpiService;
     private final UserService userService;
     private final AnomalyService anomalyService;
+    private final ForecastService forecastService;
 
-    public DashboardController(KpiService kpiService, UserService userService, AnomalyService anomalyService) {
+    public DashboardController(KpiService kpiService, UserService userService, AnomalyService anomalyService,
+                               ForecastService forecastService) {
+        this.forecastService = forecastService;
         this.kpiService = kpiService;
         this.userService = userService;
         this.anomalyService = anomalyService;
@@ -81,6 +89,13 @@ public class DashboardController {
         model.addAttribute("charts", DashboardCharts.of(kpi));
         model.addAttribute("anomalies", AnomalyService.visible(anomalyService.detect(start, end, selectedLine),
                 showProduction, showQuality));
+        // Forecasts start after the last day with data: only shown when the period ends there
+        if (end.equals(latest.get())) {
+            List<Trend> trends = ForecastService.visible(forecastService.forecast(selectedLine), showProduction, showQuality);
+            model.addAttribute("forecasts", trends);
+            model.addAttribute("forecastCharts", ForecastCharts.of(trends, FORECAST_ROWS));
+            model.addAttribute("horizon", forecastService.horizon());
+        }
         return "dashboard";
     }
 

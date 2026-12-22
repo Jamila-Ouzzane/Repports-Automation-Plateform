@@ -26,7 +26,7 @@ l’administrateur. Pour changer son mot de passe : cliquer sur son nom en haut 
 ## Accueil
 
 Résumé des **7 derniers jours de données** : production, réalisation par rapport à l’objectif,
-disponibilité, taux de qualité, défauts, les **anomalies** de ces jours et la liste des **lignes à surveiller**
+disponibilité, taux de qualité, défauts, les **prévisions**, les **anomalies** de ces jours et la liste des **lignes à surveiller**
 (sous l’objectif).
 
 ## Tableau de bord
@@ -68,6 +68,26 @@ Les anomalies sont sur l’accueil (7 derniers jours), sur le tableau de bord (p
 dans les rapports (section *Anomalies détectées*) et dans les e-mails. Chacun ne voit que les
 anomalies des rapports auxquels il a accès. Les pistes d’action sont des points de départ :
 elles ne remplacent pas l’analyse sur la ligne.
+
+## Prévisions
+
+La plateforme prolonge la **tendance des 15 derniers jours de travail** de chaque ligne sur les
+**5 prochains** jours, pour agir avant le problème :
+
+- **Réalisation** en baisse régulière ;
+- **Taux de défaut** en hausse régulière.
+
+Pour chaque ligne concernée : la pente (par exemple « +0,20 pt / jour »), le niveau actuel, le
+niveau prévu dans 5 jours, le seuil, le constat (arrêts en hausse, type de défaut et poste qui
+augmentent) et une **action préventive**. Le statut **Cible menacée** indique que l’objectif
+sera franchi dans les 5 jours (avec la date prévue), **En dégradation** une baisse nette sans
+franchissement prévu, ou une ligne déjà hors objectif qui continue de se dégrader.
+
+Les prévisions partent du dernier jour de données : elles sont sur l’accueil, sur le tableau de
+bord quand la période se termine ce jour-là (avec un petit graphique : historique en trait plein,
+prévision en pointillés, seuil en gris), dans les rapports qui se terminent ce jour-là (section
+*Prévisions*) et dans les e-mails. Une prévision suppose que rien ne change : c’est un signal pour
+regarder la ligne, pas une certitude.
 
 ## Rapports
 

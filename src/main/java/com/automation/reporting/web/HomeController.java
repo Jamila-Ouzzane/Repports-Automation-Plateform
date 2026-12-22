@@ -1,6 +1,7 @@
 package com.automation.reporting.web;
 
 import com.automation.reporting.anomaly.AnomalyService;
+import com.automation.reporting.forecast.ForecastService;
 import com.automation.reporting.kpi.KpiReport;
 import com.automation.reporting.kpi.KpiService;
 import com.automation.reporting.report.ReportType;
@@ -22,10 +23,12 @@ public class HomeController {
     private final KpiService kpiService;
     private final UserService userService;
     private final AnomalyService anomalyService;
+    private final ForecastService forecastService;
     private final String mode;
 
     public HomeController(KpiService kpiService, UserService userService, AnomalyService anomalyService,
-                          @Value("${app.datasource.mode}") String mode) {
+                          ForecastService forecastService, @Value("${app.datasource.mode}") String mode) {
+        this.forecastService = forecastService;
         this.kpiService = kpiService;
         this.userService = userService;
         this.anomalyService = anomalyService;
@@ -45,6 +48,8 @@ public class HomeController {
         if (kpi != null) {
             model.addAttribute("anomalies", AnomalyService.visible(anomalyService.detect(kpi.from(), kpi.to(), null),
                     showProduction, showQuality));
+            model.addAttribute("forecasts", ForecastService.visible(forecastService.forecast(null), showProduction, showQuality));
+            model.addAttribute("horizon", forecastService.horizon());
         }
         return "index";
     }

@@ -68,7 +68,10 @@ class DashboardWebTest {
                 .andExpect(content().string(containsString("productionChart")))
                 .andExpect(content().string(containsString("paretoChart")))
                 .andExpect(content().string(containsString("drawDashboard(")))
-                .andExpect(content().string(containsString("Anomalies détectées")));
+                .andExpect(content().string(containsString("Anomalies détectées")))
+                // The default period ends on the last day with data: forecasts are shown
+                .andExpect(content().string(containsString("drawForecasts(")))
+                .andExpect(content().string(containsString("Prévisions")));
     }
 
     @Test

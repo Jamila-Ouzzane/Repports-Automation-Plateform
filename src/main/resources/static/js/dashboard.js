@@ -112,6 +112,43 @@
         });
     }
 
+    /**
+     * Small trend charts of the forecasts: measured days (solid), forecast (dashed, same colour),
+     * target (grey dashed). No axes: the values are in the table next to it, details in the tooltip.
+     */
+    window.drawForecasts = function (charts) {
+        (charts || []).forEach((c, i) => {
+            const limit = Array(c.labels.length).fill(c.limit);
+            draw('forecast-' + i, {
+                type: 'line',
+                data: {
+                    labels: c.labels,
+                    datasets: [
+                        {label: 'Mesuré', data: c.history, borderColor: SERIES, borderWidth: 2, pointRadius: 0,
+                            pointHoverRadius: 4, tension: 0.2},
+                        {label: 'Prévision', data: c.projection, borderColor: SERIES, borderDash: [4, 3], borderWidth: 2,
+                            pointRadius: 0, pointHoverRadius: 4},
+                        {label: (c.higherIsWorse ? 'Maximum ' : 'Cible ') + pct(c.limit), data: limit, borderColor: REFERENCE,
+                            borderDash: [3, 3], borderWidth: 1, pointRadius: 0, pointHoverRadius: 0}
+                    ]
+                },
+                options: {
+                    animation: false,
+                    layout: {padding: 2},
+                    interaction: {mode: 'index', intersect: false},
+                    scales: {x: {display: false}, y: {display: false, grace: '10%'}},
+                    plugins: {
+                        legend: {display: false},
+                        tooltip: {
+                            filter: item => item.raw != null && item.datasetIndex < 2,
+                            callbacks: {label: item => item.dataset.label + ' : ' + pct(item.raw)}
+                        }
+                    }
+                }
+            });
+        });
+    };
+
     window.drawDashboard = function (data) {
         const periods = data.periods;
         draw('productionChart', {

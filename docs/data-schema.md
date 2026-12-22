@@ -82,6 +82,9 @@ Defined in `SyntheticDataFactory`:
   **L05** on quality (about 1.9% defects).
 - Downtime reduces output: 0–30 min per shift, and about 3% of shifts have a breakdown of 60–180 min.
 - Defect rate about 1.0–1.3% on the other lines; about 2% of shifts have a quality incident at 4–6%.
+- Two slow drifts for the forecasts: **L07** tooling wear (defect rate from 0.5 % rising by up to
+  1.6 points over 35-day cycles, mostly *Mauvais sertissage*), **L01** wear (output down by up to
+  9 points over 28-day cycles).
 - The same seed always gives the same values for a given day.
 
 ## Invalid sample files (`sample-data/invalid/`)

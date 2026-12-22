@@ -76,6 +76,13 @@ app:
     attention-score: 3.5   # distance from normal (in typical spreads) to flag a day
     critical-score: 6      # distance to flag it as critical
 
+  # Forecasts: trend of each line extended over the next working days (docs/previsions.md)
+  forecast:
+    enabled: true
+    window: 15             # last working days used to measure the trend
+    min-history: 8
+    horizon: 5             # working days forecast ahead
+
   datasource:
     # excel = data from the Excel files imported in the app (default)
     # mock  = simulated data generated on the fly, no import needed (demos)

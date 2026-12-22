@@ -78,6 +78,8 @@ are not flagged.
 
 ## Possible next steps
 
-- **Prediction**: forecast the next days' output and defect rate per line from the trend.
+Forecasts of the next days are in [forecasts.md](forecasts.md).
+
+
 - **Recurring anomalies**: the same station or shift flagged several times in a month.
 - Feedback from the team (cause confirmed or not) to tune the thresholds.

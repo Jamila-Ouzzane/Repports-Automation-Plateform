@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Status: icon + label, never colour alone -->
+<span th:fragment="status(t)" class="status" th:classappend="${t.threatened()} ? 'status-bad' : 'status-warn'">
+    <svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 9.5l3-3 2 2 3-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span th:text="${t.status().label()}">Cible menacée</span>
+</span>
+
+<!--
+  Forecast card.
+  trends: lines getting worse; horizon: working days forecast; charts: draw a small trend chart per row;
+  limit: rows shown at most; moreLink: link to the dashboard when rows are hidden (null: none)
+-->
+<div th:fragment="card(trends, horizon, charts, limit, moreLink)" class="card mb-3">
+    <div class="card-header">Prévisions
+        <span class="badge badge-soft" th:unless="${trends.isEmpty()}" th:text="${trends.size()}">2</span>
+        <span class="hint" th:text="'tendance des 15 derniers jours prolongée sur les ' + ${horizon} + ' prochains jours ouvrés'">tendance</span>
+    </div>
+    <div th:if="${trends.isEmpty()}" class="card-body text-muted">
+        Aucune dégradation prévue : les tendances des lignes sont stables ou en amélioration.
+    </div>
+    <div class="table-responsive" th:unless="${trends.isEmpty()}">
+        <table class="table align-middle anomalies">
+            <thead>
+            <tr>
+                <th>Ligne</th>
+                <th>Indicateur</th>
+                <th th:if="${charts}">Tendance</th>
+                <th class="num">Actuel</th>
+                <th class="num" th:text="'Dans ' + ${horizon} + ' j'">Dans 5 j</th>
+                <th>Statut</th>
+                <th>Constat et action préventive</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="t, it : ${trends}" th:if="${it.index < limit}">
+                <td class="fw-semibold" th:text="${t.line()}">L07</td>
+                <td class="text-nowrap">
+                    <div th:text="${t.metric().label()}">Taux de défaut</div>
+                    <div class="small text-muted" th:text="${t.perDayText()} + ' · ' + ${t.limitText()}">+0,06 pt / jour</div>
+                </td>
+                <td th:if="${charts}" class="spark-cell"><canvas th:id="'forecast-' + ${it.index}" height="44"></canvas></td>
+                <td class="num text-nowrap" th:text="${t.currentText()}">1,34 %</td>
+                <td class="num fw-semibold text-nowrap" th:text="${t.forecastText()}">1,64 %</td>
+                <td class="text-nowrap">
+                    <span th:replace="~{fragments/forecasts :: status(${t})}"></span>
+                    <div class="small text-muted mt-1" th:if="${t.crossing() != null}" th:text="'Seuil dépassé vers ' + ${t.crossingText()}">vers jeu. 03/12</div>
+                </td>
+                <td class="small">
+                    <div th:text="${t.cause()}">Mauvais sertissage en hausse</div>
+                    <div class="text-muted" th:text="${t.recommendation()}">Contrôler…</div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div th:if="${trends.size() > limit}" class="card-footer small d-flex align-items-center gap-3">
+        <span class="text-muted" th:text="${limit} + ' affichées sur ' + ${trends.size()} + '.'"></span>
+        <a th:if="${moreLink != null}" th:href="${moreLink}">Voir sur le tableau de bord</a>
+    </div>
+    <div class="card-footer small text-muted" th:unless="${trends.isEmpty()}">
+        Une prévision prolonge la tendance récente : elle se vérifie si rien ne change. C’est un signal pour agir avant, pas une certitude.
+    </div>
+</div>
+
+</body>
+</html>
