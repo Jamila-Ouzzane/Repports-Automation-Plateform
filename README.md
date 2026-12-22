@@ -2,10 +2,22 @@
 
 Spring Boot web application that reads production data (imported Excel files or the company ERP),
 calculates KPIs, generates PDF/Excel reports, shows a dashboard, keeps a report history and emails
-reports on a schedule. Users: administrators, managers and employees, each with their own rights.
+reports on a schedule. It also points out the **unusual days** of each line and **forecasts** the lines
+that are drifting, each time with a suggested action. Users: administrators, managers and employees,
+each with their own rights.
 
-- How to use it (French, for the users): [docs/guide-utilisateur.md](docs/guide-utilisateur.md)
-- Connecting the ERP (French, for the IT team): [docs/erp-integration.md](docs/erp-integration.md)
+**Stack:** Java 21, Spring Boot 4 (MVC, Security, Data JPA, Mail, Scheduling), Thymeleaf, Bootstrap 5,
+Chart.js, Apache POI (Excel), JasperReports (PDF), Flyway, H2 (dev) / PostgreSQL (prod), jt400 (ERP),
+Docker Compose, JUnit 5.
+
+| Document | For |
+|---|---|
+| [docs/guide-utilisateur.md](docs/guide-utilisateur.md) | users (French): how to use the platform |
+| [docs/erp-integration.md](docs/erp-integration.md) | the IT team (French): connecting the ERP |
+| [docs/data-schema.md](docs/data-schema.md) | input files, validation rules, simulation |
+| [docs/kpi.md](docs/kpi.md) | indicator formulas and targets |
+| [docs/anomalies.md](docs/anomalies.md) | anomaly detection: method, settings |
+| [docs/forecasts.md](docs/forecasts.md) | forecasts: method, settings, measured false alerts |
 
 > The company's data is confidential: the project runs on **simulated data**.
 > See [docs/data-schema.md](docs/data-schema.md) for the format and how to switch to the real one.
@@ -26,6 +38,9 @@ Use `./mvnw` in Git Bash, `.\mvnw.cmd` in PowerShell.
 
 # Start the app on http://localhost:8080
 ./mvnw spring-boot:run
+
+# Demo on simulated data (no import needed, no email sent)
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--app.datasource.mode=mock --app.schedules.enabled=false"
 
 # Build the application jar (target/reporting-0.0.1-SNAPSHOT.jar)
 ./mvnw package
@@ -85,7 +100,7 @@ the `reports` volume, the database in `pgdata`.
 | `APP_BASE_URL` | recommended | Address of the platform, for the link in the emails |
 | `APP_MAIL_FROM` | recommended | Sender of the emails |
 | `APP_REPORTS_DIR` | recommended | Folder of the generated reports (default `./data/reports`) |
-| `APP_DATASOURCE_MODE` | no | `excel` (default) or `erp` |
+| `APP_DATASOURCE_MODE` | no | `excel` (default), `erp`, or `mock` for a demo |
 | `ERP_URL`, `ERP_USER`, `ERP_PASSWORD` | for the ERP | See [docs/erp-integration.md](docs/erp-integration.md) |
 | `APP_SCHEDULES_ENABLED` | no | `false` on a test copy, so that it sends no emails |
 | `TZ` | recommended | Time zone of the scheduled sendings, e.g. `Africa/Casablanca` |
@@ -137,8 +152,10 @@ settings and measured false alerts: [docs/forecasts.md](docs/forecasts.md).
 
 `/dashboard` (menu **Tableau de bord**, all users) shows the indicators of a chosen period
 (default: the last 30 days of data) for all lines or for one line, with Chart.js charts:
-production vs objective, achievement by shift and by line, quality rate by line, defect rate
-over time and the Pareto of defect types. Values below target are shown in red. Users only
+production vs objective (line), achievement by shift and by line, quality rate by line, defect rate
+over time and the Pareto of defect types. Values below target are shown in red, with the target as a
+grey dashed line. Above the charts, **Points d'attention** lists the forecasts (when the period ends
+on the last day of data) next to the anomalies of the period, each with its cause and action. Users only
 see the production and quality parts they are allowed. Periods up to 31 days are shown by
 day, up to 120 days by week, longer ones by month.
 
@@ -210,9 +227,23 @@ from the imported Excel files. Step by step guide (in French, for the IT team):
 | `app.reports.storage-dir` | Folder of the generated report files (`./data/reports`) |
 | `app.schedules.enabled` | `false` keeps the schedules but sends nothing (e.g. a test copy of the data) |
 | `app.mail.from`, `app.mail.base-url` | Sender of the emails; address of the platform for the link in the emails |
+| `app.anomaly.*` | Anomaly detection: window (20 days), scores (3.5 / 6), see [docs/anomalies.md](docs/anomalies.md) |
+| `app.forecast.*` | Forecasts: window (15 days), horizon (5 days), see [docs/forecasts.md](docs/forecasts.md) |
 
 In production these settings come from the environment variables listed in **Deployment**
 (see `application-prod.yml`).
+
+## Tests
+
+`./mvnw test` runs 141 automated tests (JUnit 5, Spring Test, MockMvc):
+
+- **Units**: KPI formulas and granularity, one test per import validation rule, ERP value conversion,
+  schedule periods and cron, anomaly and forecast methods (including runs on the simulated plant that
+  check the injected incidents and drifts are found).
+- **Integration**: import with the database, PDF and Excel content, scheduled sending with a test mail
+  server, report history and permissions.
+- **Web**: pages, login, access rules (an employee cannot reach the administration, a production-only
+  user never sees quality figures).
 
 ## Structure
 
@@ -269,6 +300,10 @@ src/main/resources/
 - [x] Phase 9: packaging (Docker, Flyway, offline assets) and documentation
 - [x] Phase 10: anomaly detection with suggested actions (`AnomalyService`)
 - [x] Phase 11: forecasts of the next days with preventive actions (`ForecastService`)
+- [x] Readability: lighter layout of the dashboard and home page (*Points d'attention*)
 
-Possible next steps: connecting the real Excel export format or the ERP once the company provides access, HTTPS behind a
-reverse proxy, single sign-on with the company directory.
+Possible next steps:
+
+- connect the real Excel export format or the ERP once the company provides access;
+- HTTPS behind a reverse proxy, single sign-on with the company directory;
+- let the team confirm or reject alerts, to tune the anomaly and forecast thresholds on real data.
