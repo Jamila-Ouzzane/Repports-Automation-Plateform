@@ -9,59 +9,54 @@
 </span>
 
 <!--
-  Forecast card.
-  trends: lines getting worse; horizon: working days forecast; charts: draw a small trend chart per row;
-  limit: rows shown at most; moreLink: link to the dashboard when rows are hidden (null: none)
+  Forecast card: one item per line getting worse (today → in N days, small trend chart, cause, action).
+  trends: lines getting worse; horizon: working days forecast; charts: draw a small trend chart per item;
+  limit: items shown at most; moreLink: link to the dashboard when items are hidden (null: none)
 -->
-<div th:fragment="card(trends, horizon, charts, limit, moreLink)" class="card mb-3">
+<div th:fragment="card(trends, horizon, charts, limit, moreLink)" class="card insight-card h-100">
     <div class="card-header">Prévisions
         <span class="badge badge-soft" th:unless="${trends.isEmpty()}" th:text="${trends.size()}">2</span>
-        <span class="hint" th:text="'tendance des 15 derniers jours prolongée sur les ' + ${horizon} + ' prochains jours ouvrés'">tendance</span>
+        <span class="hint" th:text="'tendance prolongée sur ' + ${horizon} + ' jours ouvrés'">tendance</span>
     </div>
-    <div th:if="${trends.isEmpty()}" class="card-body text-muted">
-        Aucune dégradation prévue : les tendances des lignes sont stables ou en amélioration.
+    <div th:if="${trends.isEmpty()}" class="insight-empty">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Aucune dégradation prévue : les lignes sont stables ou s’améliorent.
     </div>
-    <div class="table-responsive" th:unless="${trends.isEmpty()}">
-        <table class="table align-middle anomalies">
-            <thead>
-            <tr>
-                <th>Ligne</th>
-                <th>Indicateur</th>
-                <th th:if="${charts}">Tendance</th>
-                <th class="num">Actuel</th>
-                <th class="num" th:text="'Dans ' + ${horizon} + ' j'">Dans 5 j</th>
-                <th>Statut</th>
-                <th>Constat et action préventive</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="t, it : ${trends}" th:if="${it.index < limit}">
-                <td class="fw-semibold" th:text="${t.line()}">L07</td>
-                <td class="text-nowrap">
-                    <div th:text="${t.metric().label()}">Taux de défaut</div>
-                    <div class="small text-muted" th:text="${t.perDayText()} + ' · ' + ${t.limitText()}">+0,06 pt / jour</div>
-                </td>
-                <td th:if="${charts}" class="spark-cell"><canvas th:id="'forecast-' + ${it.index}" height="44"></canvas></td>
-                <td class="num text-nowrap" th:text="${t.currentText()}">1,34 %</td>
-                <td class="num fw-semibold text-nowrap" th:text="${t.forecastText()}">1,64 %</td>
-                <td class="text-nowrap">
-                    <span th:replace="~{fragments/forecasts :: status(${t})}"></span>
-                    <div class="small text-muted mt-1" th:if="${t.crossing() != null}" th:text="'Seuil dépassé vers ' + ${t.crossingText()}">vers jeu. 03/12</div>
-                </td>
-                <td class="small">
-                    <div th:text="${t.cause()}">Mauvais sertissage en hausse</div>
-                    <div class="text-muted" th:text="${t.recommendation()}">Contrôler…</div>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
+    <ul class="insights" th:unless="${trends.isEmpty()}">
+        <li th:each="t, it : ${trends}" th:if="${it.index < limit}"
+            class="insight" th:classappend="${t.threatened()} ? 'is-bad' : 'is-warn'">
+            <div class="insight-head">
+                <span class="insight-title">
+                    <span class="line-tag" th:text="${t.line()}">L07</span>
+                    <span th:text="${t.metric().label()}">Taux de défaut</span>
+                </span>
+                <span th:replace="~{fragments/forecasts :: status(${t})}"></span>
+            </div>
+            <div class="insight-figures">
+                <span class="num" th:text="${t.currentText()}">1,34 %</span>
+                <span class="text-muted">→</span>
+                <strong class="num" th:text="${t.forecastText()}">1,64 %</strong>
+                <span class="text-muted" th:text="'dans ' + ${horizon} + ' j'">dans 5 j</span>
+                <span class="dot"></span>
+                <span class="text-muted" th:text="${t.perDayText()} + ' · ' + ${t.limitText()}">+0,06 pt / jour · max. 1,50 %</span>
+            </div>
+            <div class="insight-figures text-bad" th:if="${t.crossing() != null}"
+                 th:text="'Seuil dépassé vers ' + ${t.crossingText()}">Seuil dépassé vers jeu. 03/12</div>
+            <div th:if="${charts}" class="insight-spark"><canvas th:id="'forecast-' + ${it.index}" role="img"
+                 th:aria-label="'Tendance ' + ${t.line()} + ' ' + ${t.metric().label()}"></canvas></div>
+            <div class="insight-cause" th:text="${t.cause()}">Mauvais sertissage en hausse</div>
+            <div class="insight-action">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span th:text="${t.recommendation()}">Contrôler…</span>
+            </div>
+        </li>
+    </ul>
     <div th:if="${trends.size() > limit}" class="card-footer small d-flex align-items-center gap-3">
-        <span class="text-muted" th:text="${limit} + ' affichées sur ' + ${trends.size()} + '.'"></span>
-        <a th:if="${moreLink != null}" th:href="${moreLink}">Voir sur le tableau de bord</a>
+        <span class="text-muted" th:text="${limit} + ' sur ' + ${trends.size()}"></span>
+        <a th:if="${moreLink != null}" class="ms-auto" th:href="${moreLink}">Voir sur le tableau de bord</a>
     </div>
     <div class="card-footer small text-muted" th:unless="${trends.isEmpty()}">
-        Une prévision prolonge la tendance récente : elle se vérifie si rien ne change. C’est un signal pour agir avant, pas une certitude.
+        Une prévision suppose que rien ne change : c’est un signal pour agir avant, pas une certitude.
     </div>
 </div>
 

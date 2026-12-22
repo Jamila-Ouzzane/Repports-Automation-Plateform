@@ -9,55 +9,46 @@
 </span>
 
 <!--
-  Anomalies card.
-  anomalies: the list to show; limit: how many rows at most; showLine: false when the page is about one line;
-  moreLink: where "voir tout" goes (null for none)
+  Anomalies card: one item per anomaly (what, how far from usual, why, what to do).
+  anomalies: the list to show; limit: how many items at most; showLine: false when the page is about one line;
+  moreLink: where "voir tout" goes (null: a button reveals the hidden items)
 -->
-<div th:fragment="card(anomalies, limit, showLine, moreLink)" class="card mb-3">
+<div th:fragment="card(anomalies, limit, showLine, moreLink)" class="card insight-card h-100">
     <div class="card-header">Anomalies détectées
         <span class="badge badge-soft" th:unless="${anomalies.isEmpty()}" th:text="${anomalies.size()}">3</span>
-        <span class="hint">jours inhabituels par rapport aux 20 jours précédents de la même ligne</span>
+        <span class="hint">comparées aux 20 jours précédents de chaque ligne</span>
     </div>
-    <div th:if="${anomalies.isEmpty()}" class="card-body text-muted">
+    <div th:if="${anomalies.isEmpty()}" class="insight-empty">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Aucune anomalie détectée sur la période.
     </div>
-    <div class="table-responsive" th:unless="${anomalies.isEmpty()}">
-        <table class="table align-middle anomalies">
-            <thead>
-            <tr>
-                <th>Jour</th>
-                <th th:if="${showLine}">Ligne</th>
-                <th>Indicateur</th>
-                <th class="num">Valeur</th>
-                <th class="num">Habituel</th>
-                <th>Niveau</th>
-                <th>Constat et piste d’action</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="a, it : ${anomalies}" th:if="${moreLink == null or it.index < limit}"
-                th:classappend="${it.index >= limit} ? 'more-row d-none'">
-                <td class="text-nowrap" th:text="${a.dayLabel()}">lun. 23/11</td>
-                <td th:if="${showLine}" class="fw-semibold" th:text="${a.line()}">L03</td>
-                <td class="text-nowrap">
-                    <div th:text="${a.metric().label()}">Taux de défaut</div>
-                    <div class="small text-muted" th:if="${a.shift() != null}" th:text="'Équipe ' + ${a.shift()}">Équipe Nuit</div>
-                </td>
-                <td class="num fw-semibold text-nowrap" th:text="${a.valueText()}">2,4 %</td>
-                <td class="num text-muted text-nowrap" th:text="${a.usualText()}">1,1 %</td>
-                <td class="text-nowrap"><span th:replace="~{fragments/anomalies :: severity(${a})}"></span></td>
-                <td class="small">
-                    <div th:text="${a.cause()}">Mauvais sertissage</div>
-                    <div class="text-muted" th:text="${a.recommendation()}">Contrôler le poste…</div>
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
+    <ul class="insights" th:unless="${anomalies.isEmpty()}">
+        <li th:each="a, it : ${anomalies}" th:if="${moreLink == null or it.index < limit}"
+            class="insight" th:classappend="${(a.critical() ? 'is-bad' : 'is-warn') + (it.index >= limit ? ' more-row d-none' : '')}">
+            <div class="insight-head">
+                <span class="insight-title">
+                    <span class="line-tag" th:if="${showLine}" th:text="${a.line()}">L03</span>
+                    <span th:text="${a.metric().label()}">Taux de défaut</span>
+                </span>
+                <span th:replace="~{fragments/anomalies :: severity(${a})}"></span>
+            </div>
+            <div class="insight-figures">
+                <strong class="num" th:text="${a.valueText()}">2,4 %</strong>
+                <span class="text-muted">au lieu de <span class="num" th:text="${a.usualText()}">1,1 %</span></span>
+                <span class="dot"></span>
+                <span class="text-muted" th:text="${a.dayLabel()} + (${a.shift() != null} ? ' · équipe ' + ${a.shift()} : '')">lun. 23/11 · équipe Nuit</span>
+            </div>
+            <div class="insight-cause" th:text="${a.cause()}">Mauvais sertissage</div>
+            <div class="insight-action">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span th:text="${a.recommendation()}">Contrôler le poste…</span>
+            </div>
+        </li>
+    </ul>
     <div th:if="${anomalies.size() > limit}" class="card-footer small d-flex align-items-center gap-3">
-        <span class="text-muted" th:text="${limit} + ' plus récentes affichées sur ' + ${anomalies.size()} + '.'"></span>
-        <a th:if="${moreLink != null}" th:href="${moreLink}">Voir sur le tableau de bord</a>
-        <button th:if="${moreLink == null}" type="button" class="btn btn-ghost btn-sm"
+        <span class="text-muted" th:text="${limit} + ' plus récentes sur ' + ${anomalies.size()}"></span>
+        <a th:if="${moreLink != null}" class="ms-auto" th:href="${moreLink}">Voir sur le tableau de bord</a>
+        <button th:if="${moreLink == null}" type="button" class="btn btn-ghost btn-sm ms-auto"
                 onclick="this.closest('.card').querySelectorAll('.more-row').forEach(r => r.classList.remove('d-none')); this.closest('.card-footer').remove();"
                 th:text="'Afficher les ' + ${anomalies.size() - limit} + ' autres'">Afficher</button>
     </div>

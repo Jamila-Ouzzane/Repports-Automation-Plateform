@@ -37,10 +37,17 @@
             <span th:text="${kpi.defectDetailTotal()}"></span> dans le fichier des défauts.
         </div>
 
-        <div th:replace="~{fragments/forecasts :: card(${forecasts}, ${horizon}, false, 4, @{/dashboard})}"></div>
-        <div th:replace="~{fragments/anomalies :: card(${anomalies}, 5, true, @{/dashboard(from=${kpi.from()}, to=${kpi.to()})})}"></div>
+        <h2 class="section-title">Points d’attention</h2>
+        <div class="row g-3 mb-2">
+            <div class="col-lg-5">
+                <div th:replace="~{fragments/forecasts :: card(${forecasts}, ${horizon}, true, 3, @{/dashboard})}"></div>
+            </div>
+            <div class="col-lg-7">
+                <div th:replace="~{fragments/anomalies :: card(${anomalies}, 4, true, @{/dashboard(from=${kpi.from()}, to=${kpi.to()})})}"></div>
+            </div>
+        </div>
 
-        <div class="row g-3">
+        <div class="row g-3 mt-3">
             <div class="col-lg-8">
                 <div class="card h-100">
                     <div class="card-header">Lignes à surveiller
@@ -96,5 +103,10 @@
         </div>
     </th:block>
 </main>
+<th:block th:if="${forecastCharts != null and !forecastCharts.isEmpty()}">
+    <script th:src="@{/webjars/chart.js/dist/chart.umd.min.js}"></script>
+    <script th:src="@{/js/dashboard.js}"></script>
+    <script th:inline="javascript">drawForecasts(/*[[${forecastCharts}]]*/ []);</script>
+</th:block>
 </body>
 </html>

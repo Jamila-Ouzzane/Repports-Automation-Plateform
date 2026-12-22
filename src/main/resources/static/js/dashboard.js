@@ -151,18 +151,22 @@
 
     window.drawDashboard = function (data) {
         const periods = data.periods;
+        // Change over time: a line (a wall of 30 bars is heavy to read); points shown when there are few periods
         draw('productionChart', {
-            type: 'bar',
+            type: 'line',
             data: {
                 labels: periods.labels,
                 datasets: [
-                    bars('Production', periods.produced, SERIES),
+                    {label: 'Production', data: periods.produced, borderColor: SERIES, backgroundColor: SERIES,
+                        borderWidth: 2, tension: 0.25, spanGaps: true, order: 2,
+                        pointRadius: periods.labels.length > 16 ? 0 : 3, pointHoverRadius: 5,
+                        pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2},
                     Object.assign(referenceLine('Objectif', periods.target), {stepped: 'middle'})
                 ]
             },
             options: {
                 interaction: {mode: 'index', intersect: false},
-                scales: {x: categoryAxis(), y: valueAxis({beginAtZero: true, ticks: {maxTicksLimit: 6, callback: v => num(v)}})},
+                scales: {x: categoryAxis(), y: valueAxis({grace: '8%', ticks: {maxTicksLimit: 6, callback: v => num(v)}})},
                 plugins: {
                     legend: {labels: {generateLabels: chart => Chart.defaults.plugins.legend.labels.generateLabels(chart)
                                 .map(i => i.text === 'Objectif' ? Object.assign(i, {fillStyle: 'transparent', lineDash: [4, 3]}) : i)}},

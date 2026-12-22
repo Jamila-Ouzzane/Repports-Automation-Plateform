@@ -23,6 +23,9 @@ public class HomeController {
     private final KpiService kpiService;
     private final UserService userService;
     private final AnomalyService anomalyService;
+    /** Forecasts shown on the home page (the others are on the dashboard). */
+    private static final int HOME_FORECASTS = 3;
+
     private final ForecastService forecastService;
     private final String mode;
 
@@ -48,7 +51,9 @@ public class HomeController {
         if (kpi != null) {
             model.addAttribute("anomalies", AnomalyService.visible(anomalyService.detect(kpi.from(), kpi.to(), null),
                     showProduction, showQuality));
-            model.addAttribute("forecasts", ForecastService.visible(forecastService.forecast(null), showProduction, showQuality));
+            var forecasts = ForecastService.visible(forecastService.forecast(null), showProduction, showQuality);
+            model.addAttribute("forecasts", forecasts);
+            model.addAttribute("forecastCharts", ForecastCharts.of(forecasts, HOME_FORECASTS));
             model.addAttribute("horizon", forecastService.horizon());
         }
         return "index";

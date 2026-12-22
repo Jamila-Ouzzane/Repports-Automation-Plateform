@@ -69,10 +69,17 @@
                 <span th:text="${@fmt.num(kpi.defectDetailTotal())}"></span> dans le fichier des défauts.
             </div>
 
-            <div th:replace="~{fragments/anomalies :: card(${anomalies}, 6, ${line == null}, null)}"></div>
-            <th:block th:if="${forecasts != null}">
-                <div th:replace="~{fragments/forecasts :: card(${forecasts}, ${horizon}, true, 8, null)}"></div>
-            </th:block>
+            <h2 class="section-title">Points d’attention</h2>
+            <div class="row g-3 mb-2">
+                <div class="col-lg-5" th:if="${forecasts != null}">
+                    <div th:replace="~{fragments/forecasts :: card(${forecasts}, ${horizon}, true, 8, null)}"></div>
+                </div>
+                <div th:class="${forecasts != null} ? 'col-lg-7' : 'col-12 insights-wide'">
+                    <div th:replace="~{fragments/anomalies :: card(${anomalies}, 4, ${line == null}, null)}"></div>
+                </div>
+            </div>
+
+            <h2 class="section-title">Évolution et répartition</h2>
 
             <div class="row g-3 mb-3" th:if="${showProduction}">
                 <div class="col-lg-8">

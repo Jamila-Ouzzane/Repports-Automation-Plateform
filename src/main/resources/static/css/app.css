@@ -80,7 +80,7 @@ a:hover { text-decoration: underline; }
 .page-header h1 { font-size: 1.5rem; font-weight: 650; margin: 0; letter-spacing: -.01em; }
 .page-header .page-sub { color: var(--app-ink-2); margin-top: .25rem; }
 .page-back { display: inline-block; font-size: .875rem; color: var(--app-ink-2); margin-bottom: .5rem; }
-.section-title { font-size: 1rem; font-weight: 600; margin: 2rem 0 .75rem; }
+.section-title { font-size: .8125rem; font-weight: 600; color: var(--app-ink-2); margin: 2rem 0 .75rem; letter-spacing: .01em; }
 
 /* ---------- Cards ---------- */
 .card {
@@ -91,7 +91,7 @@ a:hover { text-decoration: underline; }
     --bs-card-bg: var(--app-surface);
     --bs-card-spacer-y: 1.25rem;
     --bs-card-spacer-x: 1.25rem;
-    box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+    box-shadow: 0 1px 3px rgba(16, 24, 40, .05);
 }
 .card-header { font-weight: 600; padding-top: 1rem; padding-bottom: 1rem; display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
 .card-header .hint { font-weight: 400; font-size: .8125rem; color: var(--app-ink-2); }
@@ -110,18 +110,48 @@ a:hover { text-decoration: underline; }
 .status-good { background: var(--app-good-soft); color: var(--app-good); }
 .status-bad { background: var(--app-bad-soft); color: var(--app-bad); }
 .status-warn { background: #fff4dc; color: #8a5a00; }
-.table.anomalies td:last-child { min-width: 280px; }
-.spark-cell { width: 170px; min-width: 150px; }
-.spark-cell canvas { width: 100% !important; height: 44px !important; }
 .status svg { width: 12px; height: 12px; }
 .val-bad { color: var(--app-bad) !important; font-weight: 600; }
+
+/* ---------- Points d'attention (forecasts, anomalies) ---------- */
+.insight-card { container-type: inline-size; }
+.insights { list-style: none; margin: 0; padding: .5rem .75rem; display: grid; gap: .5rem; }
+.insight {
+    position: relative; padding: .85rem 1rem .85rem 1.1rem; border-radius: 8px; background: #fafbfc;
+    line-height: 1.45;
+}
+.insight::before {
+    content: ""; position: absolute; left: 0; top: .6rem; bottom: .6rem; width: 3px; border-radius: 3px;
+    background: #e3a008;
+}
+.insight.is-bad::before { background: var(--app-bad); }
+.insight-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.insight-title { display: flex; align-items: center; gap: .5rem; font-weight: 600; min-width: 0; }
+.line-tag {
+    font-size: .75rem; font-weight: 600; padding: .1rem .45rem; border-radius: 6px;
+    background: var(--app-surface); border: 1px solid var(--app-line); color: var(--app-ink);
+}
+.insight-figures { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .4rem; margin-top: .3rem; font-size: .875rem; }
+.insight-figures strong { font-weight: 650; }
+.insight-figures .dot { width: 3px; height: 3px; border-radius: 50%; background: #b7bdc5; align-self: center; margin: 0 .2rem; }
+.text-bad { color: var(--app-bad); font-weight: 500; }
+.insight-cause { margin-top: .45rem; font-size: .875rem; }
+.insight-action { display: flex; gap: .4rem; margin-top: .2rem; font-size: .8125rem; color: var(--app-ink-2); }
+.insight-action svg { width: 14px; height: 14px; flex: none; margin-top: .2rem; color: var(--app-accent); }
+.insight-spark { height: 56px; margin-top: .5rem; }
+.insight-spark canvas { width: 100% !important; height: 56px !important; }
+.insight-empty { display: flex; align-items: center; gap: .5rem; padding: 1.25rem; color: var(--app-ink-2); }
+.insight-empty svg { width: 16px; height: 16px; color: var(--app-good); flex: none; }
+/* Full-width card (no forecasts): two columns of items */
+@container (min-width: 900px) {
+    .insights-wide .insights { grid-template-columns: 1fr 1fr; }
+}
 
 /* ---------- Tables ---------- */
 .table { --bs-table-bg: transparent; --bs-table-hover-bg: #f8f9fb; margin-bottom: 0; }
 .table > :not(caption) > * > * { padding: .7rem 1rem; border-bottom-color: var(--app-line); }
 .table thead th {
-    font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
-    color: var(--app-ink-2); background: #fafbfc; white-space: nowrap;
+    font-size: .8125rem; font-weight: 500; color: var(--app-ink-2); background: transparent; white-space: nowrap;
 }
 .table tbody tr:last-child > * { border-bottom: 0; }
 .table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; }
