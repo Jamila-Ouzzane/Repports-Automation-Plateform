@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Tableau de bord')}"></head>
-<body class="bg-light">
+<body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container-xl py-4">
+<main class="container-xl app-main">
     <div th:replace="~{fragments/layout :: alerts}"></div>
 
     <div th:if="${!showProduction and !showQuality}" class="alert alert-warning">
@@ -12,52 +12,50 @@
         Demandez l'accès à un administrateur.
     </div>
 
-    <div th:if="${(showProduction or showQuality) and kpi == null}" class="card card-body text-center py-5">
-        <h1 class="h5">Aucune donnée de production</h1>
+    <div th:if="${(showProduction or showQuality) and kpi == null}" class="card empty">
+        <h2>Aucune donnée de production</h2>
         <p class="text-muted mb-0">Le tableau de bord s'affichera dès qu'un fichier de production aura été importé.</p>
     </div>
 
     <th:block th:if="${kpi != null}">
-        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div class="page-header">
             <div>
-                <h1 class="h4 mb-1">Tableau de bord</h1>
-                <div class="text-muted">
+                <h1>Tableau de bord</h1>
+                <div class="page-sub">
                     Du <span th:text="${#temporals.format(from, 'dd/MM/yyyy')}"></span>
                     au <span th:text="${#temporals.format(to, 'dd/MM/yyyy')}"></span> ·
                     <span th:text="${line} ?: 'toutes les lignes'">toutes les lignes</span> ·
                     évolution par <span th:text="${kpi.granularity().label().toLowerCase()}">jour</span>
                 </div>
             </div>
-            <div class="btn-group btn-group-sm flex-wrap">
-                <a th:each="p : ${presets}" class="btn btn-outline-secondary"
+            <div class="segmented" role="group" aria-label="Période">
+                <a th:each="p : ${presets}"
                    th:href="@{/dashboard(from=${p.value[0]}, to=${p.value[1]}, line=${line})}"
                    th:classappend="${p.value[0] == from and p.value[1] == to} ? 'active' : ''"
                    th:text="${p.key}">7 jours</a>
             </div>
         </div>
 
-        <form th:action="@{/dashboard}" method="get" class="card card-body mb-4">
-            <div class="row g-2 align-items-end">
-                <div class="col-sm-3">
-                    <label class="form-label small mb-1" for="from">Du</label>
-                    <input class="form-control form-control-sm" type="date" id="from" name="from" th:value="${from}">
-                </div>
-                <div class="col-sm-3">
-                    <label class="form-label small mb-1" for="to">Au</label>
-                    <input class="form-control form-control-sm" type="date" id="to" name="to" th:value="${to}">
-                </div>
-                <div class="col-sm-3">
-                    <label class="form-label small mb-1" for="line">Ligne</label>
-                    <select class="form-select form-select-sm" id="line" name="line">
-                        <option value="">Toutes les lignes</option>
-                        <option th:each="l : ${lines}" th:value="${l}" th:text="${l}" th:selected="${l == line}">L01</option>
-                    </select>
-                </div>
-                <div class="col-sm-3">
-                    <button class="btn btn-primary btn-sm w-100" type="submit">Afficher</button>
-                </div>
+        <form th:action="@{/dashboard}" method="get" class="card filter-bar mb-4">
+            <div class="field">
+                <label for="from">Du</label>
+                <input class="form-control form-control-sm" type="date" id="from" name="from" th:value="${from}">
             </div>
-            <div class="form-text" th:text="'Données disponibles jusqu’au ' + ${#temporals.format(latest, 'dd/MM/yyyy')} + '.'"></div>
+            <div class="field">
+                <label for="to">Au</label>
+                <input class="form-control form-control-sm" type="date" id="to" name="to" th:value="${to}">
+            </div>
+            <div class="field">
+                <label for="line">Ligne</label>
+                <select class="form-select form-select-sm" id="line" name="line">
+                    <option value="">Toutes les lignes</option>
+                    <option th:each="l : ${lines}" th:value="${l}" th:text="${l}" th:selected="${l == line}">L01</option>
+                </select>
+            </div>
+            <button class="btn btn-primary btn-sm px-3" type="submit">Afficher</button>
+            <a th:if="${line != null}" class="btn btn-ghost btn-sm" th:href="@{/dashboard(from=${from}, to=${to})}">Toutes les lignes</a>
+            <span class="ms-auto small text-muted align-self-center"
+                  th:text="'Données disponibles jusqu’au ' + ${#temporals.format(latest, 'dd/MM/yyyy')}"></span>
         </form>
 
         <div th:unless="${kpi.hasData()}" class="alert alert-info">Aucune donnée pour cette sélection.</div>
@@ -73,68 +71,74 @@
 
             <div class="row g-3 mb-3" th:if="${showProduction}">
                 <div class="col-lg-8">
-                    <div class="card h-100"><div class="card-body">
-                        <h2 class="h6">Production et objectif par <span th:text="${kpi.granularity().label().toLowerCase()}">jour</span></h2>
-                        <div style="height: 280px"><canvas id="productionChart"></canvas></div>
-                    </div></div>
+                    <div class="card card-body h-100">
+                        <h2 class="card-title-sm">Production et objectif par <span th:text="${kpi.granularity().label().toLowerCase()}">jour</span></h2>
+                        <div class="card-sub">Pièces produites ; la ligne pointillée est l’objectif.</div>
+                        <div class="chart-box"><canvas id="productionChart"></canvas></div>
+                    </div>
                 </div>
                 <div class="col-lg-4">
-                    <div class="card h-100"><div class="card-body">
-                        <h2 class="h6">Réalisation par équipe</h2>
-                        <div style="height: 280px"><canvas id="shiftChart"></canvas></div>
-                    </div></div>
+                    <div class="card card-body h-100">
+                        <h2 class="card-title-sm">Réalisation par équipe</h2>
+                        <div class="card-sub">Production / objectif, en rouge sous la cible.</div>
+                        <div class="chart-box"><canvas id="shiftChart"></canvas></div>
+                    </div>
                 </div>
             </div>
 
             <div class="row g-3 mb-3" th:if="${line == null}">
                 <div class="col-lg-6" th:if="${showProduction}">
-                    <div class="card h-100"><div class="card-body">
-                        <h2 class="h6">Réalisation par ligne</h2>
-                        <div style="height: 260px"><canvas id="lineAchievementChart"></canvas></div>
-                    </div></div>
+                    <div class="card card-body h-100">
+                        <h2 class="card-title-sm">Réalisation par ligne</h2>
+                        <div class="card-sub">Production / objectif, en rouge sous la cible.</div>
+                        <div class="chart-box sm"><canvas id="lineAchievementChart"></canvas></div>
+                    </div>
                 </div>
                 <div class="col-lg-6" th:if="${showQuality}">
-                    <div class="card h-100"><div class="card-body">
-                        <h2 class="h6">Taux de qualité par ligne</h2>
-                        <div style="height: 260px"><canvas id="lineQualityChart"></canvas></div>
-                    </div></div>
+                    <div class="card card-body h-100">
+                        <h2 class="card-title-sm">Taux de qualité par ligne</h2>
+                        <div class="card-sub">Pièces bonnes / produites, en rouge sous la cible.</div>
+                        <div class="chart-box sm"><canvas id="lineQualityChart"></canvas></div>
+                    </div>
                 </div>
             </div>
 
             <div class="row g-3 mb-3" th:if="${showQuality}">
                 <div class="col-lg-6">
-                    <div class="card h-100"><div class="card-body">
-                        <h2 class="h6">Taux de défaut par <span th:text="${kpi.granularity().label().toLowerCase()}">jour</span></h2>
-                        <div style="height: 260px"><canvas id="defectRateChart"></canvas></div>
-                    </div></div>
+                    <div class="card card-body h-100">
+                        <h2 class="card-title-sm">Taux de défaut par <span th:text="${kpi.granularity().label().toLowerCase()}">jour</span></h2>
+                        <div class="card-sub">La ligne pointillée est le maximum permis par la cible qualité.</div>
+                        <div class="chart-box sm"><canvas id="defectRateChart"></canvas></div>
+                    </div>
                 </div>
                 <div class="col-lg-6">
-                    <div class="card h-100"><div class="card-body">
-                        <h2 class="h6">Défauts par type (Pareto)</h2>
+                    <div class="card card-body h-100">
+                        <h2 class="card-title-sm">Défauts par type (Pareto)</h2>
+                        <div class="card-sub">Du plus fréquent au moins fréquent ; le cumul en % est dans l’info-bulle.</div>
                         <div th:if="${kpi.defectPareto().isEmpty()}" class="text-muted small">
                             Le détail des défauts n'est pas disponible pour cette période (fichier des défauts non importé).
                         </div>
-                        <div th:unless="${kpi.defectPareto().isEmpty()}" style="height: 260px"><canvas id="paretoChart"></canvas></div>
-                    </div></div>
+                        <div th:unless="${kpi.defectPareto().isEmpty()}" class="chart-box sm"><canvas id="paretoChart"></canvas></div>
+                    </div>
                 </div>
             </div>
 
             <div class="card" th:with="goal=${kpi.thresholds()}">
                 <div class="card-header">Indicateurs par ligne
-                    <span class="text-muted small" th:if="${line == null}">· cliquez sur une ligne pour la détailler</span>
+                    <span class="hint" th:if="${line == null}">cliquez sur une ligne pour la détailler</span>
                 </div>
                 <div class="table-responsive">
-                    <table class="table table-sm table-hover align-middle mb-0">
-                        <thead class="table-light">
+                    <table class="table table-hover align-middle">
+                        <thead>
                         <tr>
                             <th>Ligne</th>
                             <th:block th:if="${showProduction}">
-                                <th class="text-end">Production</th><th class="text-end">Objectif</th>
-                                <th class="text-end">Réalisation</th><th class="text-end">Écart</th>
-                                <th class="text-end">Disponibilité</th>
+                                <th class="num">Production</th><th class="num">Objectif</th>
+                                <th class="num">Réalisation</th><th class="num">Écart</th>
+                                <th class="num">Disponibilité</th>
                             </th:block>
                             <th:block th:if="${showQuality}">
-                                <th class="text-end">Défauts</th><th class="text-end">Qualité</th><th class="text-end">PPM</th>
+                                <th class="num">Défauts</th><th class="num">Qualité</th><th class="num">PPM</th>
                             </th:block>
                         </tr>
                         </thead>
@@ -144,18 +148,18 @@
                                 <a th:href="@{/dashboard(from=${from}, to=${to}, line=${g.key()})}" th:text="${g.label()}">L01</a>
                             </td>
                             <th:block th:if="${showProduction}">
-                                <td class="text-end" th:text="${@fmt.num(f.produced())}">0</td>
-                                <td class="text-end" th:text="${@fmt.num(f.target())}">0</td>
-                                <td class="text-end" th:classappend="${goal.achievementOk(f)} ? '' : 'text-danger fw-semibold'"
+                                <td class="num" th:text="${@fmt.num(f.produced())}">0</td>
+                                <td class="num" th:text="${@fmt.num(f.target())}">0</td>
+                                <td class="num" th:classappend="${goal.achievementOk(f)} ? '' : 'val-bad'"
                                     th:text="${@fmt.pct(f.achievementRate(), 1)}">0 %</td>
-                                <td class="text-end" th:text="${@fmt.signed(f.gap())}">0</td>
-                                <td class="text-end" th:text="${@fmt.pct(f.availabilityRate(), 1)}">0 %</td>
+                                <td class="num" th:text="${@fmt.signed(f.gap())}">0</td>
+                                <td class="num" th:text="${@fmt.pct(f.availabilityRate(), 1)}">0 %</td>
                             </th:block>
                             <th:block th:if="${showQuality}">
-                                <td class="text-end" th:text="${@fmt.num(f.defects())}">0</td>
-                                <td class="text-end" th:classappend="${goal.qualityOk(f)} ? '' : 'text-danger fw-semibold'"
+                                <td class="num" th:text="${@fmt.num(f.defects())}">0</td>
+                                <td class="num" th:classappend="${goal.qualityOk(f)} ? '' : 'val-bad'"
                                     th:text="${@fmt.pct(f.qualityRate(), 2)}">0 %</td>
-                                <td class="text-end" th:text="${@fmt.num(f.ppm())}">0</td>
+                                <td class="num" th:text="${@fmt.num(f.ppm())}">0</td>
                             </th:block>
                         </tr>
                         </tbody>

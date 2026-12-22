@@ -1,13 +1,19 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Imports')}"></head>
-<body class="bg-light">
+<body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container py-4">
+<main class="container-xl app-main">
     <div th:replace="~{fragments/layout :: alerts}"></div>
 
-    <h1 class="h4 mb-3">Importer un fichier Excel</h1>
+    <div class="page-header">
+        <div>
+            <h1>Importer un fichier Excel</h1>
+            <div class="page-sub">Production ou défauts, au format .xlsx (10 Mo maximum).</div>
+        </div>
+    </div>
+
     <div th:if="${mode == 'erp'}" class="alert alert-info">
         La production est lue directement dans l’ERP : les fichiers de production importés ici ne sont pas utilisés.
         Les fichiers de défauts le sont si l’ERP ne fournit pas le détail des défauts.
@@ -15,7 +21,8 @@
     <div th:if="${mode == 'mock'}" class="alert alert-info">
         Mode démonstration : les indicateurs utilisent des données simulées, pas les fichiers importés.
     </div>
-    <form th:action="@{/imports}" method="post" enctype="multipart/form-data" class="card card-body mb-4">
+
+    <form th:action="@{/imports}" method="post" enctype="multipart/form-data" class="card card-body">
         <div class="row g-3 align-items-end">
             <div class="col-md-3">
                 <label class="form-label" for="type">Type de fichier</label>
@@ -23,56 +30,58 @@
                     <option th:each="t : ${fileTypes}" th:value="${t}" th:text="${t.label()}">Production</option>
                 </select>
             </div>
-            <div class="col-md-6">
-                <label class="form-label" for="file">Fichier (.xlsx, 10 Mo maximum)</label>
+            <div class="col-md-7">
+                <label class="form-label" for="file">Fichier</label>
                 <input class="form-control" type="file" id="file" name="file" accept=".xlsx" required>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <button class="btn btn-primary w-100" type="submit">Importer</button>
             </div>
         </div>
-        <div class="form-text mt-2">
+        <div class="form-text mt-3">
             Le fichier est entièrement vérifié avant l'enregistrement : s'il contient une erreur, rien n'est enregistré.
             Un nouvel import remplace les données déjà importées pour les mêmes jours.
         </div>
     </form>
 
-    <h2 class="h5 mb-3">Derniers imports</h2>
+    <h2 class="section-title">Derniers imports</h2>
     <div class="card">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-            <tr>
-                <th>Date</th>
-                <th>Type</th>
-                <th>Fichier</th>
-                <th>Par</th>
-                <th>Période</th>
-                <th class="text-end">Lignes</th>
-                <th>Statut</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:if="${batches.isEmpty()}">
-                <td colspan="7" class="text-center text-muted py-4">Aucun import pour le moment.</td>
-            </tr>
-            <tr th:each="b : ${batches}">
-                <td class="text-nowrap">
-                    <a th:href="@{/imports/{id}(id=${b.id})}"
-                       th:text="${#temporals.format(b.uploadedAtLocal, 'dd/MM/yyyy HH:mm')}">date</a>
-                </td>
-                <td th:text="${b.fileType.label()}">Production</td>
-                <td class="text-break" th:text="${b.filename}">fichier.xlsx</td>
-                <td th:text="${b.uploadedBy}">manager</td>
-                <td class="text-nowrap">
-                    <span th:if="${b.periodFrom}"
-                          th:text="${#temporals.format(b.periodFrom, 'dd/MM/yyyy')} + ' – ' + ${#temporals.format(b.periodTo, 'dd/MM/yyyy')}">période</span>
-                    <span th:unless="${b.periodFrom}" class="text-muted">—</span>
-                </td>
-                <td class="text-end" th:text="${b.rowCount}">0</td>
-                <td><span th:replace="~{fragments/layout :: statusBadge(${b})}"></span></td>
-            </tr>
-            </tbody>
-        </table>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Fichier</th>
+                    <th>Par</th>
+                    <th>Période</th>
+                    <th class="num">Lignes</th>
+                    <th>Statut</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${batches.isEmpty()}">
+                    <td colspan="7" class="table-empty">Aucun import pour le moment.</td>
+                </tr>
+                <tr th:each="b : ${batches}">
+                    <td class="text-nowrap">
+                        <a th:href="@{/imports/{id}(id=${b.id})}"
+                           th:text="${#temporals.format(b.uploadedAtLocal, 'dd/MM/yyyy HH:mm')}">date</a>
+                    </td>
+                    <td th:text="${b.fileType.label()}">Production</td>
+                    <td class="text-break" th:text="${b.filename}">fichier.xlsx</td>
+                    <td th:text="${b.uploadedBy}">manager</td>
+                    <td class="text-nowrap">
+                        <span th:if="${b.periodFrom}"
+                              th:text="${#temporals.format(b.periodFrom, 'dd/MM/yyyy')} + ' – ' + ${#temporals.format(b.periodTo, 'dd/MM/yyyy')}">période</span>
+                        <span th:unless="${b.periodFrom}" class="text-muted">—</span>
+                    </td>
+                    <td class="num" th:text="${@fmt.num(b.rowCount)}">0</td>
+                    <td><span th:replace="~{fragments/layout :: statusBadge(${b})}"></span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 </main>
 </body>

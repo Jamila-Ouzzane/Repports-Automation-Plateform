@@ -22,7 +22,7 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/error", "/webjars/**", "/favicon.ico").permitAll()
+                        .requestMatchers("/login", "/error", "/webjars/**", "/css/**", "/favicon.ico", "/favicon.svg").permitAll()
                         // Health check for Docker / monitoring: status only, no details
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/admin/**", "/h2-console/**").hasRole("ADMIN")

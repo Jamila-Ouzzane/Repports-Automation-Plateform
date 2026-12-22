@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Accueil')}"></head>
-<body class="bg-light">
+<body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container py-4">
+<main class="container-xl app-main">
     <div th:replace="~{fragments/layout :: alerts}"></div>
 
-    <div th:if="${kpi == null}" class="card card-body text-center py-5">
-        <h1 class="h5">Aucune donnée de production</h1>
+    <div th:if="${kpi == null}" class="card empty">
+        <h2>Aucune donnée de production</h2>
         <p class="text-muted mb-3">Importez un fichier Excel de production pour voir les indicateurs.</p>
         <div sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
             <a class="btn btn-primary" th:href="@{/imports}">Importer un fichier</a>
@@ -16,14 +16,18 @@
     </div>
 
     <th:block th:if="${kpi != null}" th:with="t=${kpi.total()}, goal=${kpi.thresholds()}">
-        <h1 class="h4">Aperçu des 7 derniers jours de données</h1>
-        <p class="text-muted">
-            Du <span th:text="${#temporals.format(kpi.from(), 'dd/MM/yyyy')}"></span>
-            au <span th:text="${#temporals.format(kpi.to(), 'dd/MM/yyyy')}"></span> ·
-            source de données : <span class="badge text-bg-secondary" th:text="${mode}">excel</span> ·
-            <span th:text="${t.shifts()}">0</span> équipes-lignes ·
-            <a th:href="@{/dashboard}">Voir le tableau de bord</a>
-        </p>
+        <div class="page-header">
+            <div>
+                <h1>Aperçu des 7 derniers jours de données</h1>
+                <div class="page-sub">
+                    Du <span th:text="${#temporals.format(kpi.from(), 'dd/MM/yyyy')}"></span>
+                    au <span th:text="${#temporals.format(kpi.to(), 'dd/MM/yyyy')}"></span> ·
+                    <span th:text="${t.shifts()}">0</span> équipes-lignes ·
+                    source <span class="badge badge-soft" th:text="${mode}">excel</span>
+                </div>
+            </div>
+            <a class="btn btn-light" th:href="@{/dashboard}">Voir le tableau de bord</a>
+        </div>
 
         <div th:replace="~{fragments/kpi :: cards(${kpi}, ${showProduction}, ${showQuality})}"></div>
 
@@ -33,26 +37,59 @@
             <span th:text="${kpi.defectDetailTotal()}"></span> dans le fichier des défauts.
         </div>
 
-        <div class="card">
-            <div class="card-header">Lignes à surveiller</div>
-            <div th:if="${kpi.linesNeedingAttention().isEmpty()}" class="card-body text-muted">
-                Toutes les lignes atteignent leurs cibles.
+        <div class="row g-3">
+            <div class="col-lg-8">
+                <div class="card h-100">
+                    <div class="card-header">Lignes à surveiller
+                        <span class="hint">sous la cible de réalisation ou de qualité</span>
+                    </div>
+                    <div th:if="${kpi.linesNeedingAttention().isEmpty()}" class="card-body text-muted">
+                        Toutes les lignes atteignent leurs cibles.
+                    </div>
+                    <div class="table-responsive" th:unless="${kpi.linesNeedingAttention().isEmpty()}">
+                        <table class="table align-middle">
+                            <thead>
+                            <tr><th>Ligne</th><th class="num">Réalisation</th><th class="num">Qualité</th><th class="num">Écart</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="g : ${kpi.linesNeedingAttention()}" th:with="f=${g.figures()}">
+                                <td class="fw-semibold">
+                                    <a th:href="@{/dashboard(from=${kpi.from()}, to=${kpi.to()}, line=${g.key()})}" th:text="${g.label()}">L01</a>
+                                </td>
+                                <td class="num" th:classappend="${goal.achievementOk(f)} ? '' : 'val-bad'"
+                                    th:text="${@fmt.pct(f.achievementRate(), 1)}">0 %</td>
+                                <td class="num" th:classappend="${goal.qualityOk(f)} ? '' : 'val-bad'"
+                                    th:text="${@fmt.pct(f.qualityRate(), 2)}">0 %</td>
+                                <td class="num" th:text="${@fmt.signed(f.gap())}">0</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
-            <table th:unless="${kpi.linesNeedingAttention().isEmpty()}" class="table table-sm mb-0 align-middle">
-                <thead class="table-light">
-                <tr><th>Ligne</th><th class="text-end">Réalisation</th><th class="text-end">Qualité</th><th class="text-end">Écart</th></tr>
-                </thead>
-                <tbody>
-                <tr th:each="g : ${kpi.linesNeedingAttention()}" th:with="f=${g.figures()}">
-                    <td class="fw-semibold" th:text="${g.label()}">L01</td>
-                    <td class="text-end" th:classappend="${goal.achievementOk(f)} ? '' : 'text-danger'"
-                        th:text="${@fmt.pct(f.achievementRate(), 1)}">0 %</td>
-                    <td class="text-end" th:classappend="${goal.qualityOk(f)} ? '' : 'text-danger'"
-                        th:text="${@fmt.pct(f.qualityRate(), 2)}">0 %</td>
-                    <td class="text-end" th:text="${@fmt.signed(f.gap())}">0</td>
-                </tr>
-                </tbody>
-            </table>
+            <div class="col-lg-4">
+                <div class="card h-100">
+                    <div class="card-header">Accès rapide</div>
+                    <div class="quick">
+                        <a th:href="@{/dashboard}">
+                            <span class="ico"><svg viewBox="0 0 16 16" fill="none"><path d="M3 13V8M8 13V3M13 13V10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+                            <span>Tableau de bord<small>Graphiques et indicateurs par période</small></span>
+                        </a>
+                        <a sec:authorize="hasAnyRole('ADMIN', 'MANAGER')" th:href="@{/imports}">
+                            <span class="ico"><svg viewBox="0 0 16 16" fill="none"><path d="M8 10V2.5M5 5.5l3-3 3 3M3 10.5v2h10v-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                            <span>Importer un fichier<small>Production ou défauts (.xlsx)</small></span>
+                        </a>
+                        <a sec:authorize="hasAnyRole('ADMIN', 'MANAGER')" th:href="@{/reports/new}">
+                            <span class="ico"><svg viewBox="0 0 16 16" fill="none"><path d="M4 2h5l3 3v9H4zM9 2v3h3M6 9h4M6 11.5h4" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></span>
+                            <span>Nouveau rapport<small>PDF ou Excel, téléchargé tout de suite</small></span>
+                        </a>
+                        <a th:href="@{/reports}">
+                            <span class="ico"><svg viewBox="0 0 16 16" fill="none"><path d="M2.5 4h11M2.5 8h11M2.5 12h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+                            <span>Historique des rapports<small>Rechercher et télécharger</small></span>
+                        </a>
+                    </div>
+                </div>
+            </div>
         </div>
     </th:block>
 </main>

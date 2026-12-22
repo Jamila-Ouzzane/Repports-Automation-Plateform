@@ -1,11 +1,15 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head(${form.id == null} ? 'Nouvel envoi' : 'Modifier un envoi')}"></head>
-<body class="bg-light">
+<body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container py-4" style="max-width: 760px">
-    <h1 class="h4 mb-3" th:text="${form.id == null} ? 'Nouvel envoi planifié' : 'Modifier ' + ${form.name}">Envoi</h1>
+<main class="container-xl app-main">
+  <div class="page-narrow">
+    <a th:href="@{/admin/schedules}" class="page-back">&larr; Envois planifiés</a>
+    <div class="page-header">
+        <h1 th:text="${form.id == null} ? 'Nouvel envoi planifié' : 'Modifier ' + ${form.name}">Envoi</h1>
+    </div>
 
     <form th:action="@{/admin/schedules}" th:object="${form}" method="post" class="card card-body">
         <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger">
@@ -29,7 +33,7 @@
             </div>
             <div class="col-md-6">
                 <label class="form-label d-block">Format</label>
-                <div class="form-check form-check-inline" th:each="f : ${formats}">
+                <div class="form-check form-check-inline mt-2" th:each="f : ${formats}">
                     <input class="form-check-input" type="radio" th:field="*{format}" th:value="${f}">
                     <label class="form-check-label" th:for="${#ids.prev('format')}" th:text="${f.label()}">PDF</label>
                 </div>
@@ -83,11 +87,12 @@
             </div>
         </div>
 
-        <div class="mt-4 d-flex gap-2">
+        <div class="form-actions">
             <button class="btn btn-primary" type="submit">Enregistrer</button>
-            <a class="btn btn-outline-secondary" th:href="@{/admin/schedules}">Annuler</a>
+            <a class="btn btn-light" th:href="@{/admin/schedules}">Annuler</a>
         </div>
     </form>
+  </div>
 </main>
 
 <script>

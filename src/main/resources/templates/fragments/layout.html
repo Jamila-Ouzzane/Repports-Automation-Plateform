@@ -5,40 +5,64 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title} + ' · Plateforme de reporting'">Plateforme de reporting</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
     <link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
     <script defer th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
 </head>
 
 <body>
 
-<nav th:fragment="navbar" class="navbar navbar-expand navbar-dark bg-dark">
-    <div class="container">
-        <a class="navbar-brand" th:href="@{/}">Plateforme de reporting</a>
-        <ul class="navbar-nav me-auto">
-            <li class="nav-item"><a class="nav-link" th:href="@{/}">Accueil</a></li>
-            <li class="nav-item"><a class="nav-link text-nowrap" th:href="@{/dashboard}">Tableau de bord</a></li>
-            <li class="nav-item" sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
-                <a class="nav-link" th:href="@{/imports}">Imports</a>
+<!-- Small logo: three bars -->
+<span th:fragment="logo" class="app-logo">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M3 13V8M8 13V3M13 13V10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>
+</span>
+
+<nav th:fragment="navbar" class="app-nav" th:with="path=${currentPath ?: ''}">
+    <div class="container-xl">
+        <a class="app-brand" th:href="@{/}">
+            <span th:replace="~{fragments/layout :: logo}"></span>
+            <span class="d-none d-md-inline">Plateforme de reporting</span>
+        </a>
+        <ul class="app-links">
+            <li><a class="app-link" th:href="@{/}" th:classappend="${path == '/'} ? 'active'">Accueil</a></li>
+            <li><a class="app-link" th:href="@{/dashboard}"
+                   th:classappend="${#strings.startsWith(path, '/dashboard')} ? 'active'">Tableau de bord</a></li>
+            <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
+                <a class="app-link" th:href="@{/imports}"
+                   th:classappend="${#strings.startsWith(path, '/imports')} ? 'active'">Imports</a>
             </li>
-            <li class="nav-item"><a class="nav-link" th:href="@{/reports}">Rapports</a></li>
-            <li class="nav-item dropdown" sec:authorize="hasRole('ADMIN')">
-                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"
-                   aria-expanded="false">Administration</a>
+            <li><a class="app-link" th:href="@{/reports}"
+                   th:classappend="${#strings.startsWith(path, '/reports')} ? 'active'">Rapports</a></li>
+            <li class="dropdown" sec:authorize="hasRole('ADMIN')">
+                <button class="app-link dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                        th:classappend="${#strings.startsWith(path, '/admin')} ? 'active'">Administration</button>
                 <ul class="dropdown-menu">
-                    <li><a class="dropdown-item" th:href="@{/admin/users}">Utilisateurs</a></li>
-                    <li><a class="dropdown-item" th:href="@{/admin/schedules}">Envois planifiés</a></li>
-                    <li><a class="dropdown-item" th:href="@{/admin/erp}">Connexion ERP</a></li>
+                    <li><a class="dropdown-item" th:href="@{/admin/users}"
+                           th:classappend="${#strings.startsWith(path, '/admin/users')} ? 'active'">Utilisateurs</a></li>
+                    <li><a class="dropdown-item" th:href="@{/admin/schedules}"
+                           th:classappend="${#strings.startsWith(path, '/admin/schedules')} ? 'active'">Envois planifiés</a></li>
+                    <li><a class="dropdown-item" th:href="@{/admin/erp}"
+                           th:classappend="${#strings.startsWith(path, '/admin/erp')} ? 'active'">Connexion ERP</a></li>
                 </ul>
             </li>
         </ul>
-        <div class="d-flex align-items-center gap-3">
-            <a class="text-white-50 small text-decoration-none" th:href="@{/account/password}"
-               title="Changer mon mot de passe">
-                <span sec:authentication="name">utilisateur</span>
-            </a>
-            <form th:action="@{/logout}" method="post">
-                <button class="btn btn-outline-light btn-sm" type="submit">Déconnexion</button>
-            </form>
+        <div class="app-user dropdown">
+            <button class="dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <span class="app-avatar" th:text="${#strings.substring(#authentication.name, 0, 1)}">a</span>
+                <span class="d-none d-sm-inline" sec:authentication="name">utilisateur</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" th:href="@{/account/password}">Changer mon mot de passe</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <form th:action="@{/logout}" method="post">
+                        <button class="dropdown-item" type="submit">Déconnexion</button>
+                    </form>
+                </li>
+            </ul>
         </div>
     </div>
 </nav>
@@ -50,9 +74,16 @@
 
 <!-- Import status badge -->
 <span th:fragment="statusBadge(b)" th:switch="${b.status.name()}">
-    <span th:case="'VALIDE'" class="badge text-bg-success" th:text="${b.status.label()}">Validé</span>
-    <span th:case="'REJETE'" class="badge text-bg-danger" th:text="${b.status.label()}">Rejeté</span>
-    <span th:case="*" class="badge text-bg-secondary" th:text="${b.status.label()}">En cours</span>
+    <span th:case="'VALIDE'" class="badge badge-soft-green" th:text="${b.status.label()}">Validé</span>
+    <span th:case="'REJETE'" class="badge badge-soft-red" th:text="${b.status.label()}">Rejeté</span>
+    <span th:case="*" class="badge badge-soft" th:text="${b.status.label()}">En cours</span>
+</span>
+
+<!-- Status pill next to an indicator: icon + label, never colour alone -->
+<span th:fragment="status(ok)" class="status" th:classappend="${ok} ? 'status-good' : 'status-bad'">
+    <svg th:if="${ok}" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 6.5l2.2 2.2 4.8-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg th:unless="${ok}" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 2.5v4M6 9.2v.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    <span th:text="${ok} ? 'Cible atteinte' : 'Sous la cible'">Cible atteinte</span>
 </span>
 </body>
 </html>

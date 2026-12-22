@@ -1,15 +1,17 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Import')}"></head>
-<body class="bg-light">
+<body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container py-4">
-    <a th:href="@{/imports}" class="small">&larr; Retour aux imports</a>
+<main class="container-xl app-main">
+    <a th:href="@{/imports}" class="page-back">&larr; Retour aux imports</a>
 
-    <div class="d-flex align-items-center gap-3 mt-2 mb-3">
-        <h1 class="h4 mb-0 text-break" th:text="${batch.filename}">fichier.xlsx</h1>
-        <span th:replace="~{fragments/layout :: statusBadge(${batch})}"></span>
+    <div class="page-header">
+        <div class="d-flex align-items-center gap-3">
+            <h1 class="text-break" th:text="${batch.filename}">fichier.xlsx</h1>
+            <span th:replace="~{fragments/layout :: statusBadge(${batch})}"></span>
+        </div>
     </div>
 
     <div th:if="${batch.status.name() == 'VALIDE'}" class="alert alert-success">
@@ -26,37 +28,41 @@
         Aucune donnée n'a été enregistrée. Corrigez le fichier puis importez-le à nouveau.
     </div>
 
-    <dl class="row small">
-        <dt class="col-sm-2">Type</dt>
-        <dd class="col-sm-10" th:text="${batch.fileType.label()}">Production</dd>
-        <dt class="col-sm-2">Importé par</dt>
-        <dd class="col-sm-10" th:text="${batch.uploadedBy}">manager</dd>
-        <dt class="col-sm-2">Date</dt>
-        <dd class="col-sm-10"
-            th:text="${#temporals.format(batch.uploadedAtLocal, 'dd/MM/yyyy HH:mm')}">date</dd>
-        <th:block th:if="${batch.emptyRows > 0}">
-            <dt class="col-sm-2">Lignes vides</dt>
-            <dd class="col-sm-10" th:text="${batch.emptyRows} + ' ligne(s) vide(s) ignorée(s)'">0</dd>
-        </th:block>
-    </dl>
+    <div class="card card-body mb-3">
+        <dl class="props">
+            <dt>Type</dt>
+            <dd th:text="${batch.fileType.label()}">Production</dd>
+            <dt>Importé par</dt>
+            <dd th:text="${batch.uploadedBy}">manager</dd>
+            <dt>Date</dt>
+            <dd th:text="${#temporals.format(batch.uploadedAtLocal, 'dd/MM/yyyy HH:mm')}">date</dd>
+            <th:block th:if="${batch.emptyRows > 0}">
+                <dt>Lignes vides</dt>
+                <dd th:text="${batch.emptyRows} + ' ligne(s) vide(s) ignorée(s)'">0</dd>
+            </th:block>
+        </dl>
+    </div>
 
     <div th:unless="${batch.issues.isEmpty()}" class="card">
-        <table class="table table-sm align-middle mb-0">
-            <thead class="table-light">
-            <tr>
-                <th style="width: 7rem">Ligne Excel</th>
-                <th style="width: 12rem">Colonne</th>
-                <th>Erreur</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="issue : ${batch.issues}">
-                <td th:text="${issue.excelRow()} ?: '—'">2</td>
-                <td th:text="${issue.columnName()} ?: '—'">Colonne</td>
-                <td th:text="${issue.message()}">Message</td>
-            </tr>
-            </tbody>
-        </table>
+        <div class="card-header">Erreurs trouvées</div>
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                <tr>
+                    <th style="width: 8rem">Ligne Excel</th>
+                    <th style="width: 14rem">Colonne</th>
+                    <th>Erreur</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="issue : ${batch.issues}">
+                    <td class="num text-start" th:text="${issue.excelRow()} ?: '—'">2</td>
+                    <td th:text="${issue.columnName()} ?: '—'">Colonne</td>
+                    <td th:text="${issue.message()}">Message</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
         <div th:if="${batch.errorCount > batch.issues.size()}" class="card-footer small text-muted"
              th:text="'Seules les ' + ${batch.issues.size()} + ' premières erreurs sont affichées.'"></div>
     </div>

@@ -1,62 +1,65 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Utilisateurs')}"></head>
-<body class="bg-light">
+<body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container py-4">
+<main class="container-xl app-main">
     <div th:replace="~{fragments/layout :: alerts}"></div>
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1 class="h4 mb-0">Utilisateurs</h1>
+    <div class="page-header">
+        <div>
+            <h1>Utilisateurs</h1>
+            <div class="page-sub">Les comptes sont désactivés, jamais supprimés, pour garder la trace de l’historique.</div>
+        </div>
         <a class="btn btn-primary" th:href="@{/admin/users/new}">Nouvel utilisateur</a>
     </div>
 
     <div class="card">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-            <tr>
-                <th>Identifiant</th>
-                <th>Nom</th>
-                <th>Email</th>
-                <th>Rôle</th>
-                <th>Rapports autorisés</th>
-                <th>Statut</th>
-                <th class="text-end">Actions</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="user : ${users}" th:classappend="${user.enabled} ? '' : 'text-muted'">
-                <td class="fw-semibold" th:text="${user.username}">admin</td>
-                <td th:text="${user.fullName}">Nom</td>
-                <td th:text="${user.email} ?: '—'">email</td>
-                <td><span class="badge text-bg-primary" th:text="${user.role.label()}">Rôle</span></td>
-                <td>
-                    <span th:if="${user.role.name() == 'ADMIN'}" class="small">Tous</span>
-                    <th:block th:unless="${user.role.name() == 'ADMIN'}">
-                        <span th:each="type : ${reportTypes}" th:if="${user.allowedReports.contains(type)}"
-                              class="badge text-bg-light border me-1" th:text="${type.label()}">Type</span>
-                        <span th:if="${user.allowedReports.isEmpty()}" class="small">Aucun</span>
-                    </th:block>
-                </td>
-                <td>
-                    <span th:if="${user.enabled}" class="badge text-bg-success">Actif</span>
-                    <span th:unless="${user.enabled}" class="badge text-bg-secondary">Désactivé</span>
-                </td>
-                <td class="text-end text-nowrap">
-                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/admin/users/{id}/edit(id=${user.id})}">Modifier</a>
-                    <form th:if="${user.enabled}" th:action="@{/admin/users/{id}/disable(id=${user.id})}"
-                          method="post" class="d-inline">
-                        <button class="btn btn-sm btn-outline-danger" type="submit">Désactiver</button>
-                    </form>
-                    <form th:unless="${user.enabled}" th:action="@{/admin/users/{id}/enable(id=${user.id})}"
-                          method="post" class="d-inline">
-                        <button class="btn btn-sm btn-outline-success" type="submit">Activer</button>
-                    </form>
-                </td>
-            </tr>
-            </tbody>
-        </table>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                <tr>
+                    <th>Identifiant</th>
+                    <th>Nom</th>
+                    <th>Email</th>
+                    <th>Rôle</th>
+                    <th>Rapports autorisés</th>
+                    <th>Statut</th>
+                    <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="user : ${users}" th:classappend="${user.enabled} ? '' : 'text-muted'">
+                    <td class="fw-semibold" th:text="${user.username}">admin</td>
+                    <td th:text="${user.fullName}">Nom</td>
+                    <td th:text="${user.email} ?: '—'">email</td>
+                    <td><span class="badge badge-soft-blue" th:text="${user.role.label()}">Rôle</span></td>
+                    <td>
+                        <span th:if="${user.role.name() == 'ADMIN'}" class="small">Tous</span>
+                        <th:block th:unless="${user.role.name() == 'ADMIN'}">
+                            <span th:each="type : ${reportTypes}" th:if="${user.allowedReports.contains(type)}"
+                                  class="badge badge-soft me-1" th:text="${type.label()}">Type</span>
+                            <span th:if="${user.allowedReports.isEmpty()}" class="small">Aucun</span>
+                        </th:block>
+                    </td>
+                    <td>
+                        <span th:if="${user.enabled}" class="badge badge-soft-green">Actif</span>
+                        <span th:unless="${user.enabled}" class="badge badge-soft">Désactivé</span>
+                    </td>
+                    <td class="row-actions">
+                        <a class="btn btn-ghost btn-sm" th:href="@{/admin/users/{id}/edit(id=${user.id})}">Modifier</a>
+                        <form th:if="${user.enabled}" th:action="@{/admin/users/{id}/disable(id=${user.id})}" method="post">
+                            <button class="btn btn-ghost-danger btn-sm" type="submit">Désactiver</button>
+                        </form>
+                        <form th:unless="${user.enabled}" th:action="@{/admin/users/{id}/enable(id=${user.id})}" method="post">
+                            <button class="btn btn-ghost btn-sm" type="submit">Activer</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 </main>
 </body>

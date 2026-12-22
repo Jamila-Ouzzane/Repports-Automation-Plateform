@@ -1,15 +1,18 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head th:replace="~{fragments/layout :: head('Rapports')}"></head>
-<body class="bg-light">
+<body>
 <nav th:replace="~{fragments/layout :: navbar}"></nav>
 
-<main class="container py-4">
+<main class="container-xl app-main">
     <div th:replace="~{fragments/layout :: alerts}"></div>
 
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h1 class="h4 mb-0">Historique des rapports</h1>
-        <a sec:authorize="hasAnyRole('ADMIN', 'MANAGER')" class="btn btn-primary btn-sm"
+    <div class="page-header">
+        <div>
+            <h1>Historique des rapports</h1>
+            <div class="page-sub">Tous les rapports générés, à la main ou par envoi planifié.</div>
+        </div>
+        <a sec:authorize="hasAnyRole('ADMIN', 'MANAGER')" class="btn btn-primary"
            th:href="@{/reports/new}">Générer un rapport</a>
     </div>
 
@@ -18,82 +21,78 @@
     </div>
 
     <th:block th:unless="${types.isEmpty()}">
-        <form th:action="@{/reports}" method="get" class="card card-body mb-3">
-            <div class="row g-2 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label small mb-1" for="type">Type</label>
-                    <select class="form-select form-select-sm" id="type" name="type">
-                        <option value="">Tous</option>
-                        <option th:each="t : ${types}" th:value="${t}" th:text="${t.label()}"
-                                th:selected="${t == type}">Rapport</option>
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1" for="format">Format</label>
-                    <select class="form-select form-select-sm" id="format" name="format">
-                        <option value="">Tous</option>
-                        <option th:each="f : ${formats}" th:value="${f}" th:text="${f.label()}"
-                                th:selected="${f == format}">PDF</option>
-                    </select>
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1" for="from">Période du</label>
-                    <input class="form-control form-control-sm" type="date" id="from" name="from" th:value="${from}">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label small mb-1" for="to">au</label>
-                    <input class="form-control form-control-sm" type="date" id="to" name="to" th:value="${to}">
-                </div>
-                <div class="col-md-3 d-flex gap-2">
-                    <button class="btn btn-outline-primary btn-sm flex-fill" type="submit">Rechercher</button>
-                    <a th:if="${filtered}" class="btn btn-link btn-sm" th:href="@{/reports}">Effacer</a>
-                </div>
+        <form th:action="@{/reports}" method="get" class="card filter-bar mb-3">
+            <div class="field">
+                <label for="type">Type</label>
+                <select class="form-select form-select-sm" id="type" name="type">
+                    <option value="">Tous</option>
+                    <option th:each="t : ${types}" th:value="${t}" th:text="${t.label()}"
+                            th:selected="${t == type}">Rapport</option>
+                </select>
             </div>
-            <div class="form-text">La période retient les rapports qui couvrent au moins un jour de l’intervalle.</div>
+            <div class="field">
+                <label for="format">Format</label>
+                <select class="form-select form-select-sm" id="format" name="format">
+                    <option value="">Tous</option>
+                    <option th:each="f : ${formats}" th:value="${f}" th:text="${f.label()}"
+                            th:selected="${f == format}">PDF</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="from">Période du</label>
+                <input class="form-control form-control-sm" type="date" id="from" name="from" th:value="${from}">
+            </div>
+            <div class="field">
+                <label for="to">au</label>
+                <input class="form-control form-control-sm" type="date" id="to" name="to" th:value="${to}">
+            </div>
+            <button class="btn btn-primary btn-sm px-3" type="submit">Rechercher</button>
+            <a th:if="${filtered}" class="btn btn-ghost btn-sm" th:href="@{/reports}">Effacer</a>
+            <div class="note">La période retient les rapports qui couvrent au moins un jour de l’intervalle.</div>
         </form>
 
         <div class="card">
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
+                <table class="table table-hover align-middle">
+                    <thead>
                     <tr>
                         <th>Généré le</th>
                         <th>Rapport</th>
                         <th>Période</th>
                         <th>Format</th>
                         <th>Par</th>
-                        <th class="text-end">Taille</th>
+                        <th class="num">Taille</th>
                         <th></th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:if="${reports.isEmpty()}">
-                        <td colspan="7" class="text-center text-muted py-4"
+                        <td colspan="7" class="table-empty"
                             th:text="${filtered} ? 'Aucun rapport ne correspond à la recherche.' : 'Aucun rapport généré pour le moment.'">
                             Aucun rapport.
                         </td>
                     </tr>
                     <tr th:each="r : ${reports}">
                         <td class="text-nowrap" th:text="${#temporals.format(r.generatedAtLocal, 'dd/MM/yyyy HH:mm')}">date</td>
-                        <td th:text="${r.type.label()}">Rapport de production</td>
+                        <td class="fw-medium" th:text="${r.type.label()}">Rapport de production</td>
                         <td class="text-nowrap"
                             th:text="${r.periodFrom == r.periodTo} ? ${#temporals.format(r.periodFrom, 'dd/MM/yyyy')} : ${#temporals.format(r.periodFrom, 'dd/MM/yyyy')} + ' – ' + ${#temporals.format(r.periodTo, 'dd/MM/yyyy')}">période</td>
                         <td><span class="badge"
-                                  th:classappend="${r.format.name() == 'PDF'} ? 'text-bg-danger' : 'text-bg-success'"
+                                  th:classappend="${r.format.name() == 'PDF'} ? 'badge-soft-red' : 'badge-soft-green'"
                                   th:text="${r.format.label()}">PDF</span></td>
                         <td>
                             <span th:text="${r.generatedByName}">Nom</span>
-                            <span th:if="${r.origin.name() == 'PLANIFIE'}" class="badge text-bg-secondary ms-1"
+                            <span th:if="${r.origin.name() == 'PLANIFIE'}" class="badge badge-soft-blue ms-1"
                                   th:text="${r.origin.label()}">Planifié</span>
                         </td>
-                        <td class="text-end text-nowrap" th:text="${@fmt.size(r.sizeBytes)}">0 Ko</td>
-                        <td class="text-end text-nowrap">
-                            <a class="btn btn-outline-primary btn-sm" th:href="@{/reports/{id}/download(id=${r.id})}"
+                        <td class="num text-nowrap" th:text="${@fmt.size(r.sizeBytes)}">0 Ko</td>
+                        <td class="row-actions">
+                            <a class="btn btn-ghost btn-sm" th:href="@{/reports/{id}/download(id=${r.id})}"
                                th:title="${r.filename}">Télécharger</a>
-                            <form sec:authorize="hasRole('ADMIN')" class="d-inline" method="post"
+                            <form sec:authorize="hasRole('ADMIN')" method="post"
                                   th:action="@{/reports/{id}/delete(id=${r.id})}"
                                   onsubmit="return confirm('Supprimer ce rapport de l’historique ?');">
-                                <button class="btn btn-outline-danger btn-sm" type="submit">Supprimer</button>
+                                <button class="btn btn-ghost-danger btn-sm" type="submit">Supprimer</button>
                             </form>
                         </td>
                     </tr>

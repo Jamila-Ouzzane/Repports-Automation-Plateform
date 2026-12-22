@@ -225,12 +225,14 @@ src/main/java/com/automation/reporting/
 │                InitialUsersLoader (first admin + demo users)
 └── web/         HomeController, DashboardController + DashboardCharts (chart data), LoginController,
                  AccountController, ImportController, ReportController, Formats (number formatting),
-                 admin/UserAdminController, admin/ScheduleAdminController, admin/ErpAdminController
+                 NavigationAdvice (active menu), admin/UserAdminController, admin/ScheduleAdminController,
+                 admin/ErpAdminController
 
 src/main/resources/
 ├── db/migration/       Flyway migrations (database schema)
 ├── reports/            JasperReports templates
 ├── templates/          Thymeleaf pages
+├── static/css/         app.css (look of every page, on top of Bootstrap)
 └── static/js/          dashboard.js (charts)
 ```
 
